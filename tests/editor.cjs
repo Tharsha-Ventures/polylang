@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
  try {
   const page = await browser.newPage(); const errors = []; const requests = []; let hold = false; let release;
   page.on('pageerror', error => errors.push(error.message));
-  const fixture = execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'elderstalent-editor-fixture.php')], {encoding:'utf8', shell:process.platform === 'win32'});
+  const fixture = execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'editor-fixture.php')], {encoding:'utf8', shell:process.platform === 'win32'});
   await page.route('https://et.test/**', async route => {
    if (!route.request().url().includes('/wp-json/')) return route.fulfill({contentType:'text/html',body:fixture});
    const request = route.request(); const payload = request.postDataJSON(); requests.push({url:request.url(),payload,method:request.method()});

@@ -67,6 +67,6 @@ Those Laravel routes do not yet exist in EldersTalent-API. The plugin reports an
 
 ## Validation and staging
 
-`composer test:elderstalent` runs deterministic PHP boundary tests for storage, sanitization, canonical IDs, preview permissions, pending/cached jobs, ambiguous submission protection, signing headers, password protection and linked draft handling. `node tests/elderstalent-editor.cjs` runs browser tests with Playwright (`PLAYWRIGHT_MODULE`, `CHROME_PATH` and `PHP_BINARY` can select existing installations).
+`composer test:elderstalent` runs deterministic PHP boundary tests for storage, sanitization, canonical IDs, preview permissions, pending/cached jobs, ambiguous submission protection, signing headers, password protection and linked draft handling. `node tests/editor.cjs` runs browser tests with Playwright (`PLAYWRIGHT_MODULE`, `CHROME_PATH` and `PHP_BINARY` can select existing installations).
 
 PHP lint, Composer validation, the PHP contract suite and browser interaction tests pass. The browser tests use rendered PHP editor fixtures and intercepted provider/API responses. The local WordPress database could not be exercised because Docker is stopped. Before activation, verify seeding, real REST queries, Classic/Gutenberg saves, registered types, WooCommerce checkout, Tutor progress and job applications on staging. Google Language Translator remains installed and no production plugin was activated. Bedrock's external absolute path still requires a published fork or an explicitly mounted checkout for CI/Docker.

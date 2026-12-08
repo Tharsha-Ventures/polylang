@@ -21,7 +21,7 @@ function update_post_meta($id,$key,$value){update_metadata('post',$id,$key,$valu
 function get_post_type($id){return $GLOBALS['types'][$id]??'courses';}
 function get_post($id){return $GLOBALS['posts'][$id]??null;}
 function get_term($id){return (object)array('term_id'=>$id,'taxonomy'=>'course-category');}
-function is_admin(){return false;}
+function is_admin(){return $GLOBALS['is_admin']??false;}
 function get_the_ID(){return 42;}
 function pll_current_language($v){return $GLOBALS['locale']??'hi';}
 function get_transient($key){return $GLOBALS['transients'][$key]??false;}
@@ -48,6 +48,7 @@ function get_post_type_object($type){return (object)array('cap'=>(object)array('
 function wp_insert_post($args,$error){$id=$args['ID']??(100+count($GLOBALS['writes']??array()));$GLOBALS['writes'][$id]=$args;return $id;}
 function wpautop($v){return '<p>'.$v.'</p>';}
 function esc_html($v){return htmlspecialchars($v,ENT_QUOTES,'UTF-8');}
+function esc_attr($v){return esc_html((string)$v);}
 function post_password_required($post){return !empty($post->post_password);}
 function is_post_publicly_viewable($post){return $post->post_status==='publish';}
 require __DIR__.'/../src/elderstalent/translations.php';
@@ -82,6 +83,18 @@ check(T::field('English','title',42,'en')==='English','English source stays unch
 check(strpos(T::read('post',42,'hi')['content'],'script')===false,'stored content sanitized');
 check(T::read('post',42,'hi')['meta']['verified']===true,'verification attribution saved');
 check(T::read('post',42,'xx')['title']==='' && T::read('post',42,'en')['title']==='','unsupported and English metadata not written');
+check(T::title('English',42)==="नमस्ते O'Reilly" && T::content('English content')==='<p>Hindi</p>' && T::excerpt('English excerpt',(object)array('ID'=>42))==='English excerpt','frontend hooks localize title and content and fall back for missing excerpt');
+$GLOBALS['is_admin'] = true;
+check(T::title('English',42)==='English' && T::content('English content')==='English content','admin rendering preserves source fields');
+$GLOBALS['is_admin'] = false;
+$statusPostId = 43;
+T::save('post',$statusPostId,array('hi'=>array('title'=>'Hindi','meta'=>array('verified'=>true)),'ta'=>array('title'=>'Tamil','meta'=>array('provider'=>'aws')),'te'=>array('title'=>'Telugu')));
+ob_start();
+A::column('et_translations',$statusPostId);
+$statuses = ob_get_clean();
+foreach (array('HI ✓', 'TA AI', 'TE Draft', 'KN +') as $status) {
+ check(strpos($statuses, $status) !== false, "translation column shows $status");
+}
 $term=(object)array('term_id'=>11,'name'=>'English','description'=>'Source');
 T::save('term',11,array('hi'=>array('title'=>'Hindi name','content'=>'Hindi description')));
 $localized=T::term($term,'course-category');
@@ -140,6 +153,33 @@ check(isset($GLOBALS['writes'][2]) && !isset($GLOBALS['writes'][1]),'linked upda
 $new=$GLOBALS['saved_links']['ta'];check($GLOBALS['writes'][$new]['post_status']==='draft','new linked translations remain drafts');
 $GLOBALS['writes']=array();$_POST['et_pll_nonce']='invalid'; A::save_post(1,$post);
 check(!$GLOBALS['writes'],'invalid nonce prevents translation save');
+
+$_POST['et_pll_nonce'] = 'valid';
+$_POST['et_pll_translations'] = wp_slash(json_encode(array('hi' => array('title' => 'Hindi draft'))));
+$canonicalTypes = array('courses', 'lesson', 'topics', 'tutor_quiz', 'job_listing', 'event_listing', 'product', 'tip', 'thought', 'humour_zone', 'spiritual_zone');
+foreach ($canonicalTypes as $index => $type) {
+ $id = 200 + $index;
+ $GLOBALS['types'][$id] = $type;
+ $GLOBALS['saved_links'] = array();
+ A::save_post($id, (object) array('ID' => $id, 'post_type' => $type));
+ check(
+  get_post_meta($id, '_et_i18n_hi_title', true) === 'Hindi draft' && !$GLOBALS['writes'] && !$GLOBALS['saved_links'],
+  "$type editor saves translation metadata on the original ID"
+ );
+}
+
+$pageId = 300;
+$GLOBALS['types'][$pageId] = 'page';
+A::save_post($pageId, (object) array('ID' => $pageId, 'post_type' => 'page'));
+$pageTranslation = $GLOBALS['saved_links']['hi'] ?? $pageId;
+check(
+ $pageTranslation !== $pageId && ($GLOBALS['saved_links']['en'] ?? null) === $pageId &&
+ ($GLOBALS['writes'][$pageTranslation]['post_type'] ?? null) === 'page' &&
+ ($GLOBALS['writes'][$pageTranslation]['post_status'] ?? null) === 'draft' &&
+ !isset($GLOBALS['writes'][$pageId]) && get_post_meta($pageId, '_et_i18n_hi_title', true) === '',
+ 'page editor creates a distinct linked draft and preserves the English source'
+);
+
 $response=new WP_REST_Response(array('title'=>array('rendered'=>'Source'),'content'=>array('rendered'=>'Source')));
 $password=(object)array('ID'=>42,'post_type'=>'courses','post_password'=>'secret');R::prepare($response,$password,array('lang'=>'hi'));
 check($response->get_data()['content']['rendered']==='Source','REST localization does not bypass password protection');

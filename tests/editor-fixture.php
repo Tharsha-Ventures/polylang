@@ -1,7 +1,6 @@
 <?php
 // Reuse deterministic WP boundary fixtures, suppress their test output.
-ob_start(); require __DIR__.'/elderstalent-translations.php'; ob_end_clean();
-function esc_attr($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+ob_start(); require __DIR__.'/translations.php'; ob_end_clean();
 function wp_nonce_field($action,$name){echo '<input type="hidden" name="'.$name.'" value="valid">';}
 echo '<!doctype html><html><head><meta charset="utf-8"></head><body><input id="title" value="Live English title"><textarea id="excerpt">Live excerpt</textarea><textarea id="content">&lt;p&gt;Live content {{name}}&lt;/p&gt;</textarea>';
 EldersTalent\Polylang\Admin::editor('post',42);
