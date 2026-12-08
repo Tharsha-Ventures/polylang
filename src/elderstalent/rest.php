@@ -52,7 +52,7 @@ final class Rest {
   $id=$object['id']; $out=array();
   if (in_array(get_post_type($id),Translations::types(),true)) {
    $out['en']=$id;
-   foreach (array_keys(Translations::locales()) as $locale) { $data=Translations::read('post',$id,$locale); if ($data['title'] || $data['content'] || $data['excerpt']) { $out[$locale]=$id; } }
+   foreach (array_keys(Translations::locales()) as $locale) { $data=Translations::read('post',$id,$locale); if ('' !== $data['title'] || '' !== $data['content'] || '' !== $data['excerpt']) { $out[$locale]=$id; } }
   } else { foreach (pll_get_post_translations($id) as $lang=>$target) { if (self::readable_post($target)) { $out[$lang]=(int)$target; } } }
   return (object)$out;
  }
@@ -61,7 +61,7 @@ final class Rest {
   if (!$locale || 'en' === $locale || !in_array($post->post_type,Translations::types(),true) || post_password_required($post)) { return $response; }
   $data=$response->get_data(); $saved=Translations::read('post',$post->ID,$locale);
   foreach (array('title','excerpt','content') as $field) {
-   if (empty($saved[$field]) || !isset($data[$field])) { continue; }
+   if ('' === $saved[$field] || !isset($data[$field])) { continue; }
    if (isset($data[$field]['raw'])) { $data[$field]['raw']=$saved[$field]; }
    // Run normal rendering/access filters on translated HTML as WordPress does for the source.
    $data[$field]['rendered']='title' === $field ? esc_html(apply_filters('the_title',$saved[$field],$post->ID)) : apply_filters('content' === $field ? 'the_content' : 'the_excerpt',wp_kses_post($saved[$field]));
@@ -72,8 +72,8 @@ final class Rest {
   $locale=Translations::locale($request['lang']); $data=$response->get_data();
   if (in_array($term->taxonomy,Translations::taxonomies(),true)) {
    $data['lang']=$locale ?: 'en'; $data['translations']=array('en'=>$term->term_id);
-   foreach (array_keys(Translations::locales()) as $lang) { $saved=Translations::read('term',$term->term_id,$lang); if ($saved['title'] || $saved['content']) { $data['translations'][$lang]=$term->term_id; } }
-   if ($locale && 'en' !== $locale) { $saved=Translations::read('term',$term->term_id,$locale); if ($saved['title']) { $data['name']=$saved['title']; } if ($saved['content']) { $data['description']=wp_kses_post($saved['content']); } }
+   foreach (array_keys(Translations::locales()) as $lang) { $saved=Translations::read('term',$term->term_id,$lang); if ('' !== $saved['title'] || '' !== $saved['content']) { $data['translations'][$lang]=$term->term_id; } }
+   if ($locale && 'en' !== $locale) { $saved=Translations::read('term',$term->term_id,$locale); if ('' !== $saved['title']) { $data['name']=$saved['title']; } if ('' !== $saved['content']) { $data['description']=wp_kses_post($saved['content']); } }
   } elseif (function_exists('pll_get_term_translations')) { $data['lang']=pll_get_term_language($term->term_id); $data['translations']=(object)pll_get_term_translations($term->term_id); }
   $response->set_data($data); return $response;
  }

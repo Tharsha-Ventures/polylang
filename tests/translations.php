@@ -5,7 +5,8 @@ define('HOUR_IN_SECONDS',3600); define('MINUTE_IN_SECONDS',60); define('DAY_IN_S
 class WP_Error { public $code; public $message; public function __construct($code,$message,$data=array()){$this->code=$code;$this->message=$message;} public function get_error_code(){return $this->code;} }
 class WP_REST_Response { private $data; public $status; public function __construct($data,$status=200){$this->data=$data;$this->status=$status;} public function get_data(){return $this->data;} public function set_data($data){$this->data=$data;} }
 function is_wp_error($v){return $v instanceof WP_Error;}
-function apply_filters($tag,$value){return $value;}
+function apply_filters($tag,$value){return 'et_pll_public_strings' === $tag ? ($GLOBALS['public_strings']??$value) : $value;}
+function pll_translate_string($value,$locale){return $GLOBALS['string_translations'][$locale][$value]??$value;}
 function get_current_user_id(){return 7;}
 function sanitize_key($v){return preg_replace('/[^a-z0-9_-]/','',strtolower($v));}
 function sanitize_text_field($v){return trim(strip_tags($v));}
@@ -144,6 +145,17 @@ check(!R::can_preview(array('kind'=>'post','id'=>42)),'preview rejects unauthori
 $GLOBALS['denied']=array();
 check(is_wp_error(R::preview(array('locale'=>'xx','driver'=>'aws','fields'=>array('title'=>'x')))),'preview rejects unsupported locale');
 check(is_wp_error(R::preview(array('locale'=>'hi','driver'=>'aws','fields'=>array('content'=>str_repeat('x',100001))))),'preview bounds request size');
+$GLOBALS['http'] = array();
+$GLOBALS['transport'] = static function ($url) {
+ if (substr($url, -4) === '/run') { return array('code'=>200,'data'=>array('id'=>'rest-job','status'=>'IN_QUEUE')); }
+ return array('code'=>200,'data'=>array('status'=>'COMPLETED','output'=>array('status'=>'success','translations'=>array('hin_Deva'=>array('REST draft')))));
+};
+$request = array('locale'=>'hi','driver'=>'runpod','fields'=>array('title'=>'REST polling source'));
+$metaBefore = $GLOBALS['meta'];
+$pending = R::preview($request);
+check($pending->status===202 && $pending->get_data()['retry_after']>0,'preview REST returns HTTP 202 with retry delay');
+$completed = R::preview($request);
+check($completed instanceof WP_REST_Response && $completed->status===200 && $completed->get_data()['fields']['title']==='REST draft' && count($GLOBALS['http'])===2 && substr($GLOBALS['http'][1][0],-16)==='/status/rest-job' && $GLOBALS['meta']===$metaBefore,'preview REST resumes the same job and returns a draft without saving');
 $GLOBALS['types'][1]='post';$post=(object)array('post_type'=>'post','ID'=>1);$GLOBALS['links'][1]=array('en'=>1,'hi'=>2);
 $_POST=array('et_pll_dirty'=>'1','et_pll_nonce'=>'valid','et_pll_translations'=>wp_slash(json_encode(array('hi'=>array('title'=>'Linked Hindi'),'ta'=>array('title'=>'New Tamil')))));
 $GLOBALS['denied']=array('edit_post:2'); A::save_post(1,$post);
@@ -185,4 +197,30 @@ $password=(object)array('ID'=>42,'post_type'=>'courses','post_password'=>'secret
 check($response->get_data()['content']['rendered']==='Source','REST localization does not bypass password protection');
 $GLOBALS['posts'][2]=(object)array('post_status'=>'draft');$GLOBALS['denied']=array('read_post:2');
 check(!isset(((array)R::post_links(array('id'=>1)))['hi']),'public translation map hides unreadable drafts');
+
+$languages = R::languages()->get_data();
+check(array_column($languages, 'slug') === array_keys(T::locales()), 'REST language catalog exposes all supported locales');
+check(array_column(array_filter($languages, static function ($language) { return $language['default']; }), 'slug') === array('en'), 'REST language catalog identifies English as the sole default');
+check(R::params(array())['lang']['enum'] === array_keys(T::locales()), 'REST collections validate supported locales');
+check(R::query(array('post_type'=>'page'),array('lang'=>'hi'))['lang']==='hi' && !isset(R::query(array('post_type'=>'courses'),array('lang'=>'hi'))['lang']),'REST locale filter selects linked pages and preserves canonical courses');
+check(R::term_query(array('taxonomy'=>'category'),array('lang'=>'hi'))['lang']==='hi' && !isset(R::term_query(array('taxonomy'=>'course-category'),array('lang'=>'hi'))['lang']),'REST locale filter distinguishes linked and canonical terms');
+
+$GLOBALS['public_strings'] = array('welcome'=>'Welcome','fallback'=>'Source fallback','invalid'=>array('admin-only'));
+$GLOBALS['string_translations']['hi'] = array('Welcome'=>'स्वागत है','Admin'=>'Private label');
+$bundle = R::strings(array('locale'=>'hi'))->get_data();
+check((array)$bundle['strings']===array('welcome'=>'स्वागत है','fallback'=>'Source fallback'),'REST strings export only allowlisted strings and fall back to source');
+check(R::strings(array('locale'=>'hi'))->get_data()['version']===$bundle['version'],'unchanged REST strings retain their version');
+$GLOBALS['string_translations']['hi']['Welcome'] = 'नमस्ते';
+check(R::strings(array('locale'=>'hi'))->get_data()['version']!==$bundle['version'],'editing REST strings changes the bundle version');
+check(R::strings(array('locale'=>'xx'))->get_error_code()==='et_locale','REST strings reject unsupported locales');
+
+$course = (object)array('ID'=>42,'post_type'=>'courses','post_password'=>'');
+T::save('post',42,array('gu'=>array('title'=>'0')));
+$data = array('id'=>42,'title'=>array('raw'=>'Source','rendered'=>'Source'),'excerpt'=>array('rendered'=>'Original excerpt'));
+$localized = R::prepare(new WP_REST_Response($data),$course,array('lang'=>'gu'))->get_data();
+check($localized['id']===42 && $localized['lang']==='gu' && $localized['title']===array('raw'=>'0','rendered'=>'0') && $localized['excerpt']===$data['excerpt'] && ((array)R::post_links(array('id'=>42)))['gu']===42,'REST post preserves canonical ID, zero titles, and missing-field fallback');
+T::save('term',11,array('gu'=>array('title'=>'0')));
+$data = array('id'=>11,'name'=>'Source','description'=>'Original description');
+$localized = R::prepare_term(new WP_REST_Response($data),get_term(11),array('lang'=>'gu'))->get_data();
+check($localized['id']===11 && $localized['lang']==='gu' && $localized['translations']['gu']===11 && $localized['name']==='0' && $localized['description']===$data['description'],'REST term preserves canonical ID, zero labels, and missing-field fallback');
 echo "Completed $checks contract checks.\n";
