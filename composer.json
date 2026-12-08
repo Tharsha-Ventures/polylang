@@ -1,12 +1,13 @@
 {
-  "name": "wpsyntex/polylang",
+  "name": "tharsha/polylang-elderstalent",
   "description": "Making WordPress multilingual.",
   "license": "GPL-3.0-or-later",
   "homepage": "https://polylang.pro",
   "type": "wordpress-plugin",
   "require": {
     "php": ">=7.4",
-    "wpsyntex/flags": "dev-main"
+    "wpsyntex/flags": "dev-main",
+    "ext-mbstring": "*"
   },
   "require-dev": {
     "wpsyntex/polylang-phpstan": "^2.0",
@@ -72,7 +73,8 @@
     "post-autoload-dump": [
       "@build-loader ./src/integrations",
       "@build-loader ./src/modules"
-    ]
+    ],
+    "test:elderstalent": "@php tests/elderstalent-translations.php"
   },
   "scripts-descriptions": {
     "install-suite": "Installs the WordPress tests suite (without installing the database).",
@@ -90,11 +92,37 @@
     "rector": "Runs Rector.",
     "build": "Builds the project.",
     "dist": "Makes the zip file to distribute the project release.",
-    "build-loader": "Builds a list of files to load."
+    "build-loader": "Builds a list of files to load.",
+    "test:elderstalent": "Checks custom translation storage, permissions and provider contracts without remote calls."
   },
   "config": {
     "allow-plugins": {
       "dealerdirect/phpcodesniffer-composer-installer": true
     }
+  },
+  "version": "3.9.2.3",
+  "authors": [
+    {
+      "name": "WP SYNTEX",
+      "homepage": "https://polylang.pro"
+    },
+    {
+      "name": "Frédéric Demarle"
+    },
+    {
+      "name": "Tharsha Ventures",
+      "role": "Fork packaging maintainer"
+    }
+  ],
+  "extra": {
+    "installer-name": "polylang-elderstalent"
+  },
+  "archive": {
+    "exclude": [
+      "/node_modules",
+      "/tests",
+      "/.github",
+      "/dist"
+    ]
   }
 }

@@ -7,10 +7,11 @@
  * @license           GPL-3.0-or-later
  *
  * @wordpress-plugin
- * Plugin Name:       Polylang
+ * Plugin Name:       Polylang (EldersTalent)
  * Plugin URI:        https://polylang.pro
+ * Update URI:        https://github.com/Tharsha-Ventures/polylang
  * Description:       Adds multilingual capability to WordPress
- * Version:           3.9.2
+ * Version:           3.9.2.3
  * Requires at least: 6.8
  * Requires PHP:      7.4
  * Author:            WP SYNTEX
@@ -103,5 +104,7 @@ if ( PLL_Deactivate::is_deactivation() ) {
 	return;
 }
 
+// EldersTalent customizations, added 2026-12-07; original upstream notices retained.
+require_once __DIR__ . '/src/elderstalent/load.php';
 PLL_Activate::add_hooks();
 new Polylang();

@@ -24,3 +24,17 @@ Thumbs.db
 playwright-report/
 artifacts/
 test-results/
+# Bedrock package includes built runtime artifacts.
+!composer.lock
+!vendor/
+!js/build/
+!css/build/
+!*.min.js
+!*.min.css
+!src/integrations/integration-build.php
+!src/modules/module-build.php
+
+# Provider credentials must stay outside version control.
+.env
+.env.*
+!.env.example
