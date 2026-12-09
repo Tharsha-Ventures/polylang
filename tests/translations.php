@@ -223,4 +223,24 @@ T::save('term',11,array('gu'=>array('title'=>'0')));
 $data = array('id'=>11,'name'=>'Source','description'=>'Original description');
 $localized = R::prepare_term(new WP_REST_Response($data),get_term(11),array('lang'=>'gu'))->get_data();
 check($localized['id']===11 && $localized['lang']==='gu' && $localized['translations']['gu']===11 && $localized['name']==='0' && $localized['description']===$data['description'],'REST term preserves canonical ID, zero labels, and missing-field fallback');
+
+$productId = 500;
+$GLOBALS['types'][$productId] = 'product';
+$GLOBALS['posts'][$productId] = (object) array('post_type'=>'product','post_password'=>'');
+$product = new class($productId) {
+ private $id;
+ public function __construct($id) { $this->id = $id; }
+ public function get_id() { return $this->id; }
+};
+T::save('post',$productId,array('hi'=>array('title'=>'हिन्दी उत्पाद')));
+$GLOBALS['locale'] = 'hi';
+check(T::product_name('Original product',$product)==='हिन्दी उत्पाद' && $product->get_id()===$productId,'WooCommerce display name uses translation on the original product ID');
+$GLOBALS['locale'] = 'ta';
+check(T::product_name('Original product',$product)==='Original product','WooCommerce display name falls back when translation is missing');
+$GLOBALS['locale'] = 'hi';
+$GLOBALS['is_admin'] = true;
+check(T::product_name('Original product',$product)==='Original product','WooCommerce admin keeps the original product name');
+$GLOBALS['is_admin'] = false;
+$GLOBALS['posts'][$productId]->post_password = 'secret';
+check(T::product_name('Original product',$product)==='Original product','WooCommerce display name respects password protection');
 echo "Completed $checks contract checks.\n";

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cd60755d8b3c5d64ed99de84d2971095",
+    "content-hash": "d91a7231553b6e5350ceee9f838a90f2",
     "packages": [
         {
             "name": "wpsyntex/flags",

@@ -1,6 +1,6 @@
 # EldersTalent custom translations
 
-Implemented 2026-12-07 in `src/elderstalent/`, GPL-3.0-or-later. Plugin/package version 3.9.2.3 is based on upstream Polylang 3.9.2. The bootstrap is included directly from `polylang.php` so upstream's generated module list cannot omit it on a rebuild.
+Implemented 2026-12-07 in `src/elderstalent/`, GPL-3.0-or-later. Plugin/package version 3.9.2.4 is based on upstream Polylang 3.9.2. The bootstrap is included directly from `polylang.php` so upstream's generated module list cannot omit it on a rebuild.
 
 ## Languages and content identity
 
