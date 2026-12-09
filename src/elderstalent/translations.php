@@ -45,7 +45,8 @@ final class Translations {
   return is_string($value) && isset(self::locales()[$value]) ? $value : '';
  }
  public static function active() {
-  return function_exists('pll_current_language') ? (self::locale(pll_current_language('slug')) ?: 'en') : 'en';
+  $locale = function_exists('pll_current_language') ? (self::locale(pll_current_language('slug')) ?: 'en') : 'en';
+  return !is_admin() && class_exists(Rollout::class) ? Rollout::locale($locale) : $locale;
  }
  public static function read($kind,$id,$locale) {
   $out=array();

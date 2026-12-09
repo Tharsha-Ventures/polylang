@@ -6,6 +6,8 @@ require_once __DIR__ . '/translations.php';
 require_once __DIR__ . '/providers.php';
 require_once __DIR__ . '/admin.php';
 require_once __DIR__ . '/rest.php';
+require_once __DIR__ . '/rollout.php';
 Translations::boot();
 Admin::boot();
 Rest::boot();
+Rollout::boot();

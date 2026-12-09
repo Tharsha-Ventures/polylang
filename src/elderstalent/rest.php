@@ -25,7 +25,7 @@ final class Rest {
   }
  }
  public static function languages() {
-  $out=array(); foreach (Translations::locales() as $slug=>$data) { $out[]=array('slug'=>$slug,'name'=>$data[0],'locale'=>$data[1],'default'=>'en' === $slug); }
+  $out=array(); foreach (Translations::locales() as $slug=>$data) { if (class_exists(Rollout::class) && !in_array($slug,Rollout::visible_locales(),true)) { continue; } $out[]=array('slug'=>$slug,'name'=>$data[0],'locale'=>$data[1],'default'=>'en' === $slug); }
   return rest_ensure_response($out);
  }
  public static function strings($request) {
@@ -37,12 +37,12 @@ final class Rest {
  }
  public static function params($params) { $params['lang']=array('type'=>'string','enum'=>array_keys(Translations::locales()),'description'=>'EldersTalent content language'); return $params; }
  public static function query($args,$request) {
-  if ($request['lang'] && !array_intersect((array)($args['post_type'] ?? array()),Translations::types())) { $args['lang']=$request['lang']; }
+  if ($request['lang'] && !array_intersect((array)($args['post_type'] ?? array()),Translations::types())) { $args['lang']=class_exists(Rollout::class) ? Rollout::locale($request['lang']) : $request['lang']; }
   return $args;
  }
  public static function term_query($args,$request) {
   $tax=(array)($args['taxonomy'] ?? array());
-  if ($request['lang'] && !array_intersect($tax,Translations::taxonomies())) { $args['lang']=$request['lang']; }
+  if ($request['lang'] && !array_intersect($tax,Translations::taxonomies())) { $args['lang']=class_exists(Rollout::class) ? Rollout::locale($request['lang']) : $request['lang']; }
   return $args;
  }
  private static function readable_post($id) {
@@ -58,6 +58,7 @@ final class Rest {
  }
  public static function prepare($response,$post,$request) {
   $locale=Translations::locale($request['lang']);
+  if (class_exists(Rollout::class)) { $locale=Rollout::locale($locale); }
   if (!$locale || 'en' === $locale || !in_array($post->post_type,Translations::types(),true) || post_password_required($post)) { return $response; }
   $data=$response->get_data(); $saved=Translations::read('post',$post->ID,$locale);
   foreach (array('title','excerpt','content') as $field) {
@@ -70,6 +71,7 @@ final class Rest {
  }
  public static function prepare_term($response,$term,$request) {
   $locale=Translations::locale($request['lang']); $data=$response->get_data();
+  if (class_exists(Rollout::class)) { $locale=Rollout::locale($locale); }
   if (in_array($term->taxonomy,Translations::taxonomies(),true)) {
    $data['lang']=$locale ?: 'en'; $data['translations']=array('en'=>$term->term_id);
    foreach (array_keys(Translations::locales()) as $lang) { $saved=Translations::read('term',$term->term_id,$lang); if ('' !== $saved['title'] || '' !== $saved['content']) { $data['translations'][$lang]=$term->term_id; } }

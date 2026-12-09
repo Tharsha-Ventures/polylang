@@ -73,6 +73,9 @@ abstract class Abstract_Layout {
 		$is_first = true;
 
 		foreach ( $this->elements as $element ) {
+			if ( ! apply_filters( 'et_pll_switcher_locale_visible', true, $element->slug ) ) {
+				continue;
+			}
 			if ( $this->settings->hide_current && $element->is_current ) {
 				// Hide current item.
 				continue;
