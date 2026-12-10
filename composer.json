@@ -74,7 +74,7 @@
       "@build-loader ./src/integrations",
       "@build-loader ./src/modules"
     ],
-    "test:elderstalent": "@php tests/translations.php"
+    "test:elderstalent": ["@php tests/translations.php", "@php tests/rollout.php"]
   },
   "scripts-descriptions": {
     "install-suite": "Installs the WordPress tests suite (without installing the database).",
