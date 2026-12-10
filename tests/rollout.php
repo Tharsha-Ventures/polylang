@@ -20,8 +20,8 @@ namespace {
  function is_tag() { return false; }
  function is_tax() { return $GLOBALS['kind'] === 'term'; }
  function get_queried_object_id() { return 5; }
- function pll_get_post_language($id, $field) { return 'hi'; }
- function pll_get_term_language($id, $field) { return 'hi'; }
+ function pll_get_post_language($id, $field) { return $GLOBALS['entity_language'] ?? 'hi'; }
+ function pll_get_term_language($id, $field) { return $GLOBALS['entity_language'] ?? 'hi'; }
  function pll_home_url($lang) { return '/english/'; }
  function pll_get_post($id, $lang) { return $GLOBALS['translation']; }
  function pll_get_term($id, $lang) { return $GLOBALS['translation']; }
@@ -37,6 +37,7 @@ namespace {
   $GLOBALS['policy'] = array('wordpress'=>array('enabled'=>true, 'locales'=>array('en','ta')));
   $GLOBALS['admin'] = $GLOBALS['preview'] = $GLOBALS['editor'] = $GLOBALS['no_cache'] = false;
   $GLOBALS['current'] = 'en'; $GLOBALS['kind'] = 'post'; $GLOBALS['translation'] = 4;
+  unset($GLOBALS['entity_language']);
   $_SERVER['REQUEST_METHOD'] = 'GET';
   $hidden = new \ReflectionProperty(\EldersTalent\Polylang\Rollout::class, 'hidden_language');
   $hidden->setAccessible(true); $hidden->setValue(null, null);
@@ -62,5 +63,33 @@ namespace {
  reset_rollout(); $GLOBALS['preview']=$GLOBALS['editor']=true; verify_redirect('Authorized editorial previews remain available', null);
  reset_rollout(); $GLOBALS['preview']=true; verify_redirect('Public preview parameter cannot bypass rollout', '/english/page/4');
  reset_rollout(); $GLOBALS['kind']='archive'; \EldersTalent\Polylang\Rollout::current_language((object)array('slug'=>'hi')); verify_redirect('Hidden archive remembers the original language after fallback', '/english/');
- echo 'Completed 11 rollout regression checks.' . PHP_EOL;
+ function verify_hreflangs($label, $input, $expected) {
+  if (\EldersTalent\Polylang\Rollout::visible_hreflangs($input) !== $expected) { throw new \RuntimeException($label); }
+  echo 'PASS ' . $label . PHP_EOL;
+ }
+ reset_rollout();
+ $alternates=array('en'=>'/english/', 'hi'=>'/hindi/', 'ta'=>'/tamil/', 'x-default'=>'/');
+ verify_hreflangs('SEO alternates omit hidden Hindi while preserving English, Tamil and x-default', $alternates, array('en'=>'/english/', 'ta'=>'/tamil/', 'x-default'=>'/'));
+ verify_hreflangs('Regional language tags obey the same visibility policy', array('en-US'=>'/en/', 'HI-in'=>'/hi/', 'ta_IN'=>'/ta/'), array('en-US'=>'/en/', 'ta_IN'=>'/ta/'));
+ $GLOBALS['policy']['wordpress']['enabled']=false;
+ verify_hreflangs('Master disable removes non-English SEO alternates', $alternates, array('en'=>'/english/', 'x-default'=>'/'));
+ $GLOBALS['policy']['wordpress']=array('enabled'=>true,'locales'=>array('en','hi','ta'));
+ verify_hreflangs('Re-enabling restores unchanged alternate URLs', $alternates, $alternates);
+ verify_hreflangs('Empty alternate lists remain empty', array(), array());
+ reset_rollout();
+ $list=\EldersTalent\Polylang\Rollout::sitemap_languages(array('en','hi','ta'));
+ if ($list !== array('en','ta')) { throw new \RuntimeException('Sitemap language list exposes hidden language'); }
+ echo 'PASS Sitemap language slugs follow WordPress policy' . PHP_EOL;
+ $entry=array('loc'=>'/canonical/5');
+ foreach (array('post'=>(object)array('ID'=>5), 'term'=>(object)array('term_id'=>5)) as $type=>$entity) {
+  if (false !== \EldersTalent\Polylang\Rollout::sitemap_entry($entry,$type,$entity)) { throw new \RuntimeException('Hidden sitemap entry'); }
+  echo 'PASS Hidden linked ' . $type . ' omitted from sitemap' . PHP_EOL;
+ }
+ $GLOBALS['entity_language']=false;
+ if ($entry !== \EldersTalent\Polylang\Rollout::sitemap_entry($entry,'post',(object)array('ID'=>5))) { throw new \RuntimeException('Canonical entry changed'); }
+ echo 'PASS Canonical unassigned sitemap entry remains unchanged' . PHP_EOL;
+ $GLOBALS['entity_language']='hi'; $GLOBALS['policy']['wordpress']['locales'][]='hi';
+ if ($entry !== \EldersTalent\Polylang\Rollout::sitemap_entry($entry,'post',(object)array('ID'=>5))) { throw new \RuntimeException('Re-enabled sitemap entry missing'); }
+ echo 'PASS Re-enabled linked sitemap entry restores its original URL' . PHP_EOL;
+ echo 'Completed 21 rollout regression checks.' . PHP_EOL;
 }

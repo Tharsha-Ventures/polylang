@@ -119,14 +119,12 @@ class PLL_WPSEO {
 	 *
 	 * @since 2.0
 	 *
-	 * @return array list of active language slugs, empty if all languages are active
+	 * @return array List of active language slugs allowed in public sitemaps.
 	 */
 	protected function wpseo_get_active_languages() {
 		$languages = PLL()->model->get_languages_list();
-		if ( wp_list_filter( $languages, array( 'active' => false ) ) ) {
-			return wp_list_pluck( wp_list_filter( $languages, array( 'active' => false ), 'NOT' ), 'slug' );
-		}
-		return array();
+		$languages = wp_list_filter( $languages, array( 'active' => false ), 'NOT' );
+		return wp_list_pluck( apply_filters( 'et_pll_sitemap_languages', $languages ), 'slug' );
 	}
 
 	/**
@@ -252,6 +250,7 @@ class PLL_WPSEO {
 		$post_type     = substr( substr( current_filter(), 14 ), 0, -8 );
 		$post_type_obj = get_post_type_object( $post_type );
 		$languages     = wp_list_filter( PLL()->model->get_languages_list(), array( 'active' => false ), 'NOT' );
+		$languages     = apply_filters( 'et_pll_sitemap_languages', $languages );
 
 		if ( 'post' === $post_type ) {
 			if ( ! empty( PLL()->options['hide_default'] ) ) {

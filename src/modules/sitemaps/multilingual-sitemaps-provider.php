@@ -160,6 +160,7 @@ class PLL_Multilingual_Sitemaps_Provider extends WP_Sitemaps_Provider {
 
 		$object_subtypes = $this->get_object_subtypes();
 		$language_slugs  = $this->model->languages->get_list( array( 'fields' => 'slug' ) );
+		$language_slugs  = apply_filters( 'et_pll_sitemap_languages', $language_slugs );
 
 		if ( empty( $object_subtypes ) ) {
 			// No sub-types. Ex: users.

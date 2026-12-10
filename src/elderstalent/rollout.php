@@ -12,6 +12,10 @@ final class Rollout {
   add_filter('pll_get_current_language', array(__CLASS__, 'current_language'));
   add_action('template_redirect', array(__CLASS__, 'redirect_hidden_language'), 0);
   add_filter('et_pll_switcher_locale_visible', array(__CLASS__, 'switcher_visible'), 10, 2);
+  add_filter('pll_rel_hreflang_attributes', array(__CLASS__, 'visible_hreflangs'), 99);
+  add_filter('et_pll_sitemap_languages', array(__CLASS__, 'sitemap_languages'), 99);
+  add_filter('wpseo_sitemap_entry', array(__CLASS__, 'sitemap_entry'), 99, 3);
+  add_filter('wpseo_enable_xml_sitemap_transient_caching', '__return_false', 99);
  }
 
  public static function visible_locales() {
@@ -35,6 +39,37 @@ final class Rollout {
   return $visible && (is_admin() || in_array($locale, self::visible_locales(), true));
  }
 
+ public static function visible_hreflangs($links) {
+  $visible = self::visible_locales();
+  foreach ($links as $code => $url) {
+   if ('x-default' === strtolower($code)) { continue; }
+   // Polylang emits either a base language or a regional BCP 47 tag.
+   $language = strtolower(explode('-', str_replace('_', '-', $code))[0]);
+   if (!in_array($language, $visible, true)) { unset($links[$code]); }
+  }
+  return $links;
+ }
+
+ public static function sitemap_languages($languages) {
+  $visible = self::visible_locales();
+  return array_values(array_filter($languages, static function ($language) use ($visible) {
+   $slug = is_object($language) ? $language->slug : $language;
+   return in_array($slug, $visible, true);
+  }));
+ }
+
+ public static function sitemap_entry($entry, $type, $object) {
+  if (!$entry) { return $entry; }
+  $language = false;
+  if ('post' === $type && isset($object->ID)) {
+   $language = pll_get_post_language($object->ID, 'slug');
+  } elseif ('term' === $type && isset($object->term_id)) {
+   $language = pll_get_term_language($object->term_id, 'slug');
+  }
+  // Unassigned and canonical single-ID entities retain their original entries.
+  return $language && self::locale($language) !== $language ? false : $entry;
+ }
+
  public static function redirect_hidden_language() {
   if (is_admin() || wp_doing_ajax() || (defined('REST_REQUEST') && REST_REQUEST) ||
       !in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', array('GET', 'HEAD'), true) ||
@@ -50,13 +85,19 @@ final class Rollout {
   $url = pll_home_url('en');
   if (is_singular()) {
    $id = pll_get_post(get_queried_object_id(), 'en');
+   if (class_exists(Urls::class) && in_array(get_post_type(get_queried_object_id()), Translations::types(), true)) { $id = get_queried_object_id(); }
    if ($id) { $url = get_permalink($id); }
   } elseif (is_category() || is_tag() || is_tax()) {
    $id = pll_get_term(get_queried_object_id(), 'en');
+   if (class_exists(Urls::class) && in_array(get_queried_object()->taxonomy, Translations::taxonomies(), true)) { $id = get_queried_object_id(); }
    if ($id) {
     $term_url = get_term_link($id);
     if (!is_wp_error($term_url)) { $url = $term_url; }
    }
+  } elseif (class_exists(Urls::class) && is_post_type_archive(Translations::types())) {
+   $type = get_query_var('post_type');
+   $type = is_array($type) ? reset($type) : $type;
+   $url = Urls::with_language(get_post_type_archive_link($type), 'en');
   }
   if ($url) {
    nocache_headers();
