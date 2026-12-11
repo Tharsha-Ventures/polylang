@@ -243,4 +243,33 @@ check(T::product_name('Original product',$product)==='Original product','WooComm
 $GLOBALS['is_admin'] = false;
 $GLOBALS['posts'][$productId]->post_password = 'secret';
 check(T::product_name('Original product',$product)==='Original product','WooCommerce display name respects password protection');
+$GLOBALS['posts'][$productId]->post_password = '';
+$sourceProduct = clone $GLOBALS['posts'][$productId];
+foreach (array_keys(T::locales()) as $language) {
+ if ($language === 'en') { continue; }
+ T::save('post',$productId,array($language=>array('content'=>'<p>'.$language.' description</p>','excerpt'=>$language.' summary')));
+ $GLOBALS['locale'] = $language;
+ check(T::product_description('Source description',$product)==='<p>'.$language.' description</p>' &&
+       T::product_short_description('Source summary',$product)===$language.' summary' &&
+       $product->get_id()===$productId && $GLOBALS['posts'][$productId]==$sourceProduct,
+       "WooCommerce $language description getters preserve source object and canonical ID");
+}
+$GLOBALS['locale'] = 'en';
+check(T::product_description('Source description',$product)==='Source description' && T::product_short_description('Source summary',$product)==='Source summary','English product descriptions keep source fields');
+$GLOBALS['locale'] = 'hi';
+$GLOBALS['is_admin'] = true;
+check(T::product_description('Source description',$product)==='Source description' && T::product_short_description('Source summary',$product)==='Source summary','Admin description getters keep editable source fields');
+$GLOBALS['is_admin'] = false;
+$GLOBALS['posts'][$productId]->post_password = 'secret';
+check(T::product_description('Source description',$product)==='Source description' && T::product_short_description('Source summary',$product)==='Source summary','Protected product descriptions do not expose translation metadata');
+$GLOBALS['posts'][$productId]->post_password = '';
+$GLOBALS['posts'][$productId]->post_type = 'product_variation';
+check(T::product_description('Variation description',$product)==='Variation description','Variation getter does not substitute a parent product translation');
+$GLOBALS['posts'][$productId]->post_type = 'product';
+unset($GLOBALS['meta']['post'][$productId]['_et_i18n_hi_content']);
+$GLOBALS['meta']['post'][$productId]['_et_i18n_hi_excerpt'] = '0';
+check(T::product_description('Source description',$product)==='Source description' && T::product_short_description('Source summary',$product)==='0','Missing product fields fall back while zero-valued translations remain valid');
+define('REST_REQUEST',true);
+check(T::product_description('Source description',$product)==='Source description' && T::product_short_description('Source summary',$product)==='Source summary','WooCommerce REST source getters are not implicitly localized');
+
 echo "Completed $checks contract checks.\n";

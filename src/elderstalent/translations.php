@@ -21,6 +21,8 @@ final class Translations {
   add_filter('get_the_excerpt', array(__CLASS__,'excerpt'), 20, 2);
   add_filter('get_term', array(__CLASS__,'term'), 20, 2);
   add_filter('woocommerce_product_get_name', array(__CLASS__,'product_name'), 20, 2);
+  add_filter('woocommerce_product_get_description', array(__CLASS__,'product_description'), 20, 2);
+  add_filter('woocommerce_product_get_short_description', array(__CLASS__,'product_short_description'), 20, 2);
   add_action('admin_init', array(__CLASS__,'seed'));
  }
  public static function post_types($types) {
@@ -80,13 +82,22 @@ final class Translations {
  private static function frontend() { return !is_admin() && !(defined('REST_REQUEST') && REST_REQUEST); }
  public static function title($value,$id) { return self::frontend() ? self::field($value,'title',$id) : $value; }
  public static function product_name($value, $product) {
+  return self::product_field($value, $product, 'title');
+ }
+ public static function product_description($value, $product) {
+  return self::product_field($value, $product, 'content');
+ }
+ public static function product_short_description($value, $product) {
+  return self::product_field($value, $product, 'excerpt');
+ }
+ private static function product_field($value, $product, $field) {
   if (!self::frontend()) { return $value; }
   $locale = self::active();
   if ('en' === $locale) { return $value; }
   $id = $product->get_id();
   $post = get_post($id);
   if (!$post || 'product' !== $post->post_type || post_password_required($post)) { return $value; }
-  return self::field($value, 'title', $id, $locale);
+  return self::field($value, $field, $id, $locale);
  }
  public static function content($value) { return self::frontend() ? self::field($value,'content',get_the_ID()) : $value; }
  public static function excerpt($value,$post) { return self::frontend() ? self::field($value,'excerpt',$post->ID) : $value; }
