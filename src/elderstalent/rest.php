@@ -82,18 +82,26 @@ final class Rest {
  public static function can_preview($request) {
   $kind=$request['kind'] ?: 'post'; $id=absint($request['id']);
   if ('strings' === $kind) { return current_user_can('manage_options'); }
-  if ('term' === $kind) { $term=get_term($id); return $term && !is_wp_error($term) && current_user_can('edit_term',$id); }
+  if ('user' === $kind) { return class_exists(Profiles::class) && $id && Profiles::supported($id) && current_user_can('edit_user',$id); }
+  if ('term' === $kind) {
+   if (!$id) {
+    $taxonomy=is_string($request['taxonomy']) ? $request['taxonomy'] : ''; $object=get_taxonomy($taxonomy);
+    return $object && in_array($taxonomy,Translations::taxonomies(),true) && current_user_can($object->cap->edit_terms);
+   }
+   $term=get_term($id); return $term && !is_wp_error($term) && in_array($term->taxonomy,Translations::taxonomies(),true) && current_user_can('edit_term',$id);
+  }
   return 'post' === $kind && $id && Admin::supported(get_post_type($id)) && current_user_can('edit_post',$id);
  }
  public static function preview($request) {
   $locale=Translations::locale($request['locale']); $driver=Providers::driver($request['driver'] ?: 'default'); $fields=$request['fields'];
-  if (!$locale || 'en' === $locale || !$driver || !is_array($fields) || !$fields || count($fields)>3) { return new \WP_Error('et_preview_input','Choose a supported target language, provider and fields.',array('status'=>400)); }
+  $all='all' === $request['locale'];
+  if ((!$locale && !$all) || 'en' === $locale || !$driver || ($all && 'runpod' !== $driver) || !is_array($fields) || !$fields || count($fields)>3) { return new \WP_Error('et_preview_input','Choose a supported target language, provider and fields.',array('status'=>400)); }
   $size=0; foreach ($fields as $key=>$value) { if (!in_array($key,array('title','excerpt','content'),true) || !is_string($value)) { return new \WP_Error('et_preview_fields','Invalid translation fields.',array('status'=>400)); } $size+=strlen($value); }
   if ($size>100000) { return new \WP_Error('et_preview_size','Preview text exceeds 100 KB.',array('status'=>413)); }
   $rate='et_pll_rate_'.get_current_user_id(); $count=(int)get_transient($rate);
   if ($count>=60) { return new \WP_Error('et_preview_rate','Too many preview requests. Try again in a minute.',array('status'=>429)); }
   set_transient($rate,$count+1,MINUTE_IN_SECONDS);
-  $result=Providers::preview($fields,$locale,$driver);
+  $result=$all ? Providers::preview_all($fields,$driver) : Providers::preview($fields,$locale,$driver);
   if (is_wp_error($result)) { return $result; }
   return new \WP_REST_Response($result,'pending' === $result['status'] ? 202 : 200);
  }

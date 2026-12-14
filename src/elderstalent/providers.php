@@ -4,6 +4,11 @@ namespace EldersTalent\Polylang;
 defined( 'ABSPATH' ) || exit;
 
 final class Providers {
+ public static function preview_all($fields,$driver='runpod') {
+  if ('runpod' !== self::driver($driver)) { return new \WP_Error('et_batch_provider','All-language batching requires RunPod.',array('status'=>400)); }
+  require_once __DIR__.'/batch.php';
+  return Batch::preview($fields);
+ }
  private static $deadline;
  public static function driver($driver) {
   $driver='default' === $driver ? Translations::env('TRANSLATION_DRIVER','runpod') : $driver;

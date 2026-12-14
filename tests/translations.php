@@ -21,7 +21,7 @@ function get_post_meta($id,$key,$single){return get_metadata('post',$id,$key,$si
 function update_post_meta($id,$key,$value){update_metadata('post',$id,$key,$value);}
 function get_post_type($id){return $GLOBALS['types'][$id]??'courses';}
 function get_post($id){return $GLOBALS['posts'][$id]??null;}
-function get_term($id){return (object)array('term_id'=>$id,'taxonomy'=>'course-category');}
+function get_term($id){return $GLOBALS['terms'][$id]??(object)array('term_id'=>$id,'taxonomy'=>'course-category');}
 function is_admin(){return $GLOBALS['is_admin']??false;}
 function get_the_ID(){return 42;}
 function pll_current_language($v){return $GLOBALS['locale']??'hi';}
@@ -40,7 +40,7 @@ function absint($v){return abs((int)$v);}
 function rest_ensure_response($v){return new WP_REST_Response($v);}
 function wp_is_post_revision($id){return false;}
 function wp_is_post_autosave($id){return false;}
-function wp_verify_nonce($nonce,$action){return $nonce==='valid';}
+function wp_verify_nonce($nonce,$action){return $nonce==='valid' && (!isset($GLOBALS['expected_nonce_action']) || $GLOBALS['expected_nonce_action']===$action);}
 function pll_get_post_language($id){return $GLOBALS['languages'][$id]??'en';}
 function pll_get_post_translations($id){return $GLOBALS['links'][$id]??array();}
 function pll_set_post_language($id,$locale){$GLOBALS['languages'][$id]=$locale;}

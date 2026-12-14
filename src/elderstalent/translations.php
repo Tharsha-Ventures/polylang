@@ -8,10 +8,17 @@ final class Translations {
   return array( 'en' => array('English','en_US'), 'hi' => array('हिन्दी','hi_IN'), 'ta' => array('தமிழ்','ta_IN'), 'te' => array('తెలుగు','te_IN'), 'kn' => array('ಕನ್ನಡ','kn_IN'), 'mr' => array('मराठी','mr'), 'bn' => array('বাংলা','bn_IN'), 'ml' => array('മലയാളം','ml_IN'), 'gu' => array('ગુજરાતી','gu_IN') );
  }
  public static function types() {
-  return (array) apply_filters('et_pll_single_id_types', array('courses','lesson','topics','tutor_quiz','job_listing','event_listing','product','tip','thought','humour_zone','spiritual_zone'));
+  return (array) apply_filters('et_pll_single_id_types', array('company','courses','lesson','topics','tutor_quiz','job_listing','event_listing','product','tip','thought','humour_zone','spiritual_zone'));
  }
  public static function taxonomies() {
-  return (array) apply_filters('et_pll_single_id_taxonomies', array('course-category','course-tag','product_cat','product_tag','job_listing_category','job_listing_type','event_listing_category','event_listing_type'));
+  $taxonomies=array('course-category','course-tag','product_cat','product_tag','product_brand','job_listing_category','job_listing_type','job_listing_region','job_listing_salary','job_listing_career_level','job_listing_experience','job_listing_gender','job_listing_industry','job_listing_qualification','job_listing_tag','event_listing_category','event_listing_type');
+  // WooCommerce attributes are configurable; preserve their existing option IDs too.
+  if (function_exists('get_taxonomies')) {
+   foreach (get_taxonomies(array('show_ui'=>true),'objects') as $taxonomy) {
+    if (0 === strpos($taxonomy->name,'pa_') && in_array('product',(array)$taxonomy->object_type,true)) { $taxonomies[]=$taxonomy->name; }
+   }
+  }
+  return array_values(array_unique((array)apply_filters('et_pll_single_id_taxonomies',$taxonomies)));
  }
  public static function boot() {
   add_filter('pll_get_post_types', array(__CLASS__,'post_types'), 100);

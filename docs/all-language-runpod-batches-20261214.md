@@ -1,0 +1,13 @@
+# All-language RunPod batches — 2026-12-14
+
+Implemented in the Polylang fork on feature/multilanguage and synchronized into the installed local WordPress plugin. English fragments across title/content/excerpt are grouped in batches of at most 32 texts. Each normal RunPod job carries all eight target languages using the existing texts/target_languages contract. HTML, placeholders, URLs and shortcodes stay outside inference. The editor sends locale=all and receives one complete translations map; no partially validated result fills the editor. Fill-missing retains existing translations and review metadata on untouched languages. Default RunPod and explicit RunPod use this path; existing single-language previews, native string-row behavior and AWS/Sarvam remain compatible.
+
+Pending jobs retain their IDs and locks; identical retries poll existing jobs. Ambiguous submissions are blocked from blind resubmission. Only confirmed token-limit errors split batches further (including target groups when necessary). Cache results use authenticated encryption. Preview requests retain nonce/capability authorization, rate/size limits, bounded HTTP budgets and no content writes. Existing draft/save/publication completeness rules remain in force.
+
+Validation: 85 existing contracts, 17 publication checks, 18 batch transport checks, editor VM checks (one all-language request, pending retries, partial-output rejection, fill-missing preservation, cancel/edit safety and legacy Sarvam path), 14 local outbound authorization boundary checks, PHP/JS syntax and diff whitespace checks passed. Browser-launch test fixture updated for the batch contract, syntax checked only; no full browser suite run in this change.
+
+Live local preview: one POST /run with 1 source text and 8 targets, followed by one GET status, returned hi/ta/te/kn/mr/bn/ml/gu with eight nonempty translated titles. No post was saved by this preview. Evidence: ignored .local/live-all-language-batch.json.
+
+Bulk worker migration: older worker paused after two complete records plus completed languages on the next Job. Its in-flight Telugu translation on Job 11578 is being resumed using its original identity. A coordinator waits for successful completion before starting the new all-language worker. Errors stop that handoff for review. Existing saved fields are retained. Full 185-record translation completion remains pending and must not be inferred from this implementation check.
+
+Local only. Composer pin, shared endpoint/model/configuration, production, releases and deployment unchanged.

@@ -22,7 +22,8 @@
   throw new Error('Preview is still pending. Click preview again to resume.');
  }
  const source = kind => {
-  if (kind === 'term') return {title: document.querySelector('#name')?.value || '', content: document.querySelector('#description')?.value || ''};
+  if (kind === 'user') return Object.fromEntries([...document.querySelectorAll('.et-profile-source')].map(field => [field.dataset.field, field.value || '']));
+  if (kind === 'term') return {title: (document.querySelector('input#name') || document.querySelector('#tag-name'))?.value || '', content: (document.querySelector('textarea#description') || document.querySelector('#tag-description'))?.value || ''};
   const editor = window.wp?.data?.select('core/editor');
   if (editor?.getEditedPostAttribute) return Object.fromEntries(['title','excerpt','content'].map(field => [field, editor.getEditedPostAttribute(field) || '']));
   return {title: document.querySelector('#title')?.value || '', excerpt: document.querySelector('#excerpt')?.value || '', content: window.tinymce?.get('content')?.getContent() || document.querySelector('#content')?.value || ''};
@@ -31,7 +32,17 @@
   const hidden = box.querySelector('.et-data'), dirty = box.querySelector('.et-dirty'), fields = [...box.querySelectorAll('.et-field')], verified = box.querySelector('.et-verified'), status = box.querySelector('.et-status');
   let data; try { data = JSON.parse(hidden.value); } catch { status.textContent = 'Translation data could not be loaded.'; return; }
   let locale = 'hi', generation = 0, busy = false;
-  const persist = () => { hidden.value = JSON.stringify(data); dirty.value = '1'; };
+  const stopButton = box.querySelector('.et-cancel');
+  const showStop = running => { stopButton.hidden = !running; stopButton.disabled = !running; };
+  showStop(false);
+  const identity = () => ({kind: box.dataset.kind, id: Number(box.dataset.id), ...(box.dataset.kind === 'term' && Number(box.dataset.id) === 0 ? {taxonomy: box.dataset.taxonomy} : {})});
+  const persist = () => {
+   hidden.value = JSON.stringify(data); dirty.value = '1';
+   if (box.dataset.singleId === '1' && window.wp?.data?.dispatch) {
+    const editor = window.wp.data.dispatch('core/editor');
+    if (editor?.editPost) editor.editPost({et_pll_translations: JSON.parse(hidden.value)});
+   }
+  };
   const badge = () => { const meta = data[locale]?.meta || {}; box.querySelector('.et-badge').textContent = meta.verified ? 'Verified ✓' : meta.provider ? 'AI draft · ' + meta.provider : 'Manual draft'; };
   const collect = () => {
    data[locale] = {...data[locale], ...Object.fromEntries(fields.map(field => [field.dataset.field, field.value])), meta: {...(data[locale]?.meta || {}), verified: verified.checked}};
@@ -44,25 +55,62 @@
   };
   fields.forEach(field => field.addEventListener('input', () => { generation++; verified.checked = false; collect(); persist(); badge(); }));
   verified.addEventListener('change', () => { generation++; collect(); persist(); badge(); });
-  box.querySelectorAll('.et-tab').forEach(tab => tab.addEventListener('click', () => { generation++; collect(); locale = tab.dataset.locale; display(); }));
-  box.querySelector('.et-cancel').addEventListener('click', () => { generation++; status.textContent = 'Stopping preview…'; });
+  box.querySelectorAll('.et-tab').forEach(tab => tab.addEventListener('click', () => { collect(); locale = tab.dataset.locale; display(); }));
+  stopButton.addEventListener('click', () => { if (!busy || stopButton.disabled) return; generation++; showStop(false); status.textContent = 'Stopping translation…'; });
   box.querySelector('.et-preview').addEventListener('click', async () => {
    if (busy) return;
-   collect(); const target = locale, snapshot = ++generation, input = source(box.dataset.kind), onlyMissing = box.querySelector('.et-fill').checked;
-   if (onlyMissing) Object.keys(input).forEach(key => { if (data[target]?.[key]) delete input[key]; });
-   if (!Object.keys(input).length) { status.textContent = 'All fields already have translations.'; return; }
-   busy = true; status.textContent = 'Requesting translation…';
+   collect(); const snapshot = ++generation, english = source(box.dataset.kind), sourceSnapshot = JSON.stringify(english), onlyMissing = box.querySelector('.et-fill').checked;
+   const filled = value => String(value || '').replace(/<[^>]*>/g, '').replace(/&(?:nbsp|#160|#xA0);/gi, ' ').trim() !== '';
+   if (!Object.values(english).some(filled)) { status.textContent = 'Enter the English source before translating.'; return; }
+   const targets = [...box.querySelectorAll('.et-tab')].map(tab => tab.dataset.locale);
+   const cancelled = () => generation !== snapshot || JSON.stringify(source(box.dataset.kind)) !== sourceSnapshot;
+   busy = true; showStop(true); box.querySelector('.et-preview').disabled = true;
    try {
-    const result = await preview({kind: box.dataset.kind, id: Number(box.dataset.id), locale: target, driver: box.querySelector('.et-driver').value, fields: input}, () => generation !== snapshot, text => { status.textContent = text; });
-    data[target] = {...data[target], ...result.fields, meta: {verified: false, provider: result.provider}};
-    persist(); display(); status.textContent = 'Draft ready. Review it, then save the post or term.';
-   } catch (error) { status.textContent = error.message; } finally { busy = false; }
+    const selectedDriver = box.querySelector('.et-driver').value;
+    if (selectedDriver === 'runpod' || (selectedDriver === 'default' && config.driver === 'runpod')) {
+     const input = Object.fromEntries(Object.entries(english).filter(([key, value]) => filled(value) && (!onlyMissing || targets.some(target => !filled(data[target]?.[key])))));
+     if (Object.keys(input).length) {
+      status.textContent = 'Translating all eight languages together…';
+      const result = await preview({...identity(), locale: 'all', driver: selectedDriver, fields: input}, cancelled, text => { status.textContent = `All eight languages: ${text}`; });
+      // Validate the entire response before changing any editor fields.
+      if (targets.some(target => Object.keys(input).some(key => typeof result.translations?.[target]?.[key] !== 'string' || !filled(result.translations[target][key])))) throw new Error('The batch returned incomplete translations.');
+      for (const target of targets) {
+       const updates = Object.fromEntries(Object.entries(result.translations[target]).filter(([key]) => key in input && (!onlyMissing || !filled(data[target]?.[key]))));
+       if (Object.keys(updates).length) data[target] = {...data[target], ...updates, meta: {verified: false, provider: result.provider}};
+      }
+      persist(); display();
+     }
+    } else {
+    for (const [index, target] of targets.entries()) {
+     if (cancelled()) throw new Error('Translation stopped. Completed languages were kept.');
+     const input = {...english};
+     Object.keys(input).forEach(key => { if (!filled(input[key]) || (onlyMissing && filled(data[target]?.[key]))) delete input[key]; });
+     if (!Object.keys(input).length) continue;
+     const label = config.locales?.[target]?.[0] || target;
+     status.textContent = `Translating ${label} (${index + 1}/${targets.length})…`;
+     const result = await preview({...identity(), locale: target, driver: box.querySelector('.et-driver').value, fields: input}, cancelled, text => { status.textContent = `${label}: ${text}`; });
+     data[target] = {...data[target], ...result.fields, meta: {verified: false, provider: result.provider}};
+     persist(); display();
+    }
+    }
+    status.textContent = box.dataset.kind === 'user' ? 'All languages ready. Review the tabs, then Update User / Update Profile to save.' : (box.dataset.kind === 'term' ? 'All languages ready. Review the tabs, then Add or Update to save.' : 'All languages ready. Review the tabs, then save your draft or publish.');
+   } catch (error) { status.textContent = `${error.message} Completed languages were kept; click Translate all languages to resume.`; }
+   finally { busy = false; showStop(false); box.querySelector('.et-preview').disabled = false; }
   });
   box.querySelector('.et-render').addEventListener('click', () => {
    collect(); const frame = box.querySelector('.et-rendered');
    // Opaque sandbox + restrictive CSP prevents scripts, network requests and form submission.
    frame.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><style>body{font:16px sans-serif;padding:12px}</style>' + (data[locale]?.content || ''); frame.hidden = false;
   });
+  if (box.dataset.kind === 'term' && Number(box.dataset.id) === 0 && window.jQuery) {
+   // Core clears visible fields after successful AJAX creation, but not our hidden JSON.
+   window.jQuery(document).ajaxSuccess((_event, xhr, settings) => {
+    const submitted = new URLSearchParams(typeof settings.data === 'string' ? settings.data : '');
+    if (submitted.get('action') !== 'add-tag' || submitted.get('taxonomy') !== box.dataset.taxonomy || !xhr.responseXML || xhr.responseXML.getElementsByTagName('wp_error').length || source('term').title !== '') return;
+    generation++; data = {}; hidden.value = '{}'; dirty.value = '0'; display();
+    status.textContent = 'Translations saved. Enter the next English option to translate.';
+   });
+  }
   display();
  });
  // Native Polylang string rows retain native save handling; preview only fills the input.

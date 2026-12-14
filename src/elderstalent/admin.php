@@ -20,10 +20,11 @@ final class Admin {
  }
  public static function assets() {
   $screen=get_current_screen(); if (!$screen) { return; }
-  if (!in_array($screen->base,array('post','term','edit-tags'),true) && false === strpos($screen->id,'mlang') && false === strpos($screen->id,'et-pll')) { return; }
-  wp_enqueue_script('et-pll-editor',plugins_url('src/elderstalent/editor.js',POLYLANG_FILE),array(),'1.0.0',true);
-  wp_localize_script('et-pll-editor','etPll',array('root'=>esc_url_raw(rest_url('et-pll/v1/')),'nonce'=>wp_create_nonce('wp_rest'),'locales'=>Translations::locales()));
-  wp_enqueue_style('et-pll-editor',plugins_url('src/elderstalent/editor.css',POLYLANG_FILE),array(),'1.0.0');
+  if (!in_array($screen->base,array('post','term','edit-tags','user-edit','profile'),true) && false === strpos($screen->id,'mlang') && false === strpos($screen->id,'et-pll')) { return; }
+  $version=(string)filemtime(__DIR__.'/editor.js');
+  wp_enqueue_script('et-pll-editor',plugins_url('src/elderstalent/editor.js',POLYLANG_FILE),array(),$version,true);
+  wp_localize_script('et-pll-editor','etPll',array('root'=>esc_url_raw(rest_url('et-pll/v1/')),'nonce'=>wp_create_nonce('wp_rest'),'locales'=>Translations::locales(),'driver'=>Providers::driver('default')));
+  wp_enqueue_style('et-pll-editor',plugins_url('src/elderstalent/editor.css',POLYLANG_FILE),array(),$version);
  }
  public static function post_editor($post) {
   if (!in_array($post->post_type,Translations::types(),true)) {
@@ -36,6 +37,7 @@ final class Admin {
   $out=array();
   foreach (Translations::locales() as $locale=>$label) {
    if ('en' === $locale) { continue; }
+   if ('term' === $kind && !$id) { $out[$locale]=array(); continue; }
    if ('post' === $kind && !in_array(get_post_type($id),Translations::types(),true)) {
     $target=pll_get_post($id,$locale); $post=$target ? get_post($target) : null;
     $out[$locale]=$post && current_user_can('edit_post',$target) ? array('title'=>$post->post_title,'excerpt'=>$post->post_excerpt,'content'=>$post->post_content,'meta'=>get_post_meta($target,'_et_translation_meta',true)) : array();
@@ -43,22 +45,25 @@ final class Admin {
   }
   return $out;
  }
- public static function editor($kind,$id) {
+ public static function editor($kind,$id,$taxonomy='') {
   wp_nonce_field('et_pll_save_'.$kind.'_'.$id,'et_pll_nonce');
-  echo '<div class="et-pll-editor" data-kind="'.esc_attr($kind).'" data-id="'.esc_attr($id).'">';
-  echo '<p>English is the source. Preview translations, edit them, then use Update / Publish (or Update term) to save. Linked post translations are created as drafts.</p>';
-  echo '<p><label>Provider <select class="et-driver"><option value="default">Default</option><option value="runpod">RunPod</option><option value="sarvam">Sarvam</option><option value="aws">AWS</option></select></label> <label><input type="checkbox" class="et-fill" checked> Fill missing fields only</label></p>';
+  echo '<div class="et-pll-editor" data-kind="'.esc_attr($kind).'" data-id="'.esc_attr($id).'" data-taxonomy="'.esc_attr($taxonomy).'" data-single-id="'.('post' === $kind && in_array(get_post_type($id),Translations::types(),true) ? '1' : '0').'">';
+  echo 'user' === $kind ? '<p>Translate the saved public profile text, then Update User / Update Profile to save.</p>' : ('term' === $kind ? '<p>English is the source. Translate the name and description, review each language, then use Add or Update to save.</p>' : '<p>English is the source. Preview translations, edit them, then use Update / Publish to save. Linked post translations are created as drafts.</p>');
+  echo '<p><label>Provider <select class="et-driver"><option value="runpod" selected>RunPod</option><option value="sarvam">Sarvam</option><option value="aws">AWS</option></select></label> <label><input type="checkbox" class="et-fill" checked> Fill missing fields only</label></p>';
   echo '<div class="et-tabs" role="tablist" aria-label="Translation language">';
   foreach (Translations::locales() as $locale=>$label) { if ('en' !== $locale) { echo '<button type="button" class="button et-tab" role="tab" aria-selected="false" data-locale="'.esc_attr($locale).'">'.esc_html($label[0]).'</button> '; } }
-  echo '</div><p><button type="button" class="button et-preview">Give translation (preview)</button> <button type="button" class="button et-cancel">Stop preview</button> <span class="et-status" role="status" aria-live="polite"></span></p>';
+  echo '</div><p><button type="button" class="button button-primary et-preview">Translate all languages</button> <button type="button" class="button et-cancel" hidden disabled>Stop translation</button> <span class="et-status" role="status" aria-live="polite"></span></p>';
+  echo 'user' === $kind ? '<p>All eight languages are prepared together. Only the public organization name and biography/store descriptions are translated.</p>' : ('term' === $kind ? '<p>Translate the English name and description into all eight languages. Review the tabs, then use Add or Update to save. The option ID, slug and parent stay unchanged.</p>' : '<p>One click prepares every language. Review the tabs and save your draft. When multilingual views are enabled, publishing requires translations in all eight languages.</p>');
   foreach (array('title'=>'Title','excerpt'=>'Excerpt','content'=>'Content / HTML') as $key=>$label) {
    if ('term' === $kind && 'excerpt' === $key) { continue; }
+   $label='term' === $kind ? ('title' === $key ? 'Name' : 'Description') : $label;
+   if ('user' === $kind) { $label=array('title'=>'Organization / store name','excerpt'=>'Vendor description','content'=>'Instructor biography')[$key]; }
    echo '<p><label>'.esc_html($label).'<textarea class="widefat et-field" data-field="'.esc_attr($key).'" rows="'.('content' === $key ? '8' : '2').'"></textarea></label></p>';
   }
   echo '<p><label><input type="checkbox" class="et-verified"> Verified by editor</label> <span class="et-badge"></span> <button type="button" class="button et-render">Preview rendered HTML</button></p><iframe class="et-rendered" title="Translation preview" sandbox hidden></iframe>';
   echo '<input type="hidden" name="et_pll_translations" class="et-data" value="'.esc_attr(wp_json_encode(self::data($kind,$id))).'"><input type="hidden" name="et_pll_dirty" class="et-dirty" value="0"></div>';
  }
- private static function submitted($kind,$id) {
+ public static function submitted($kind,$id) {
   if (empty($_POST['et_pll_dirty']) || empty($_POST['et_pll_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['et_pll_nonce'])),'et_pll_save_'.$kind.'_'.$id)) { return null; }
   $raw=isset($_POST['et_pll_translations']) && is_string($_POST['et_pll_translations']) ? wp_unslash($_POST['et_pll_translations']) : '';
   if (strlen($raw)>1000000) { self::error('Translation form exceeds 1 MB. No translations were saved.'); return null; }
@@ -101,12 +106,26 @@ final class Admin {
  }
  public static function taxonomy_hooks() {
   foreach (Translations::taxonomies() as $tax) {
+   add_action($tax.'_add_form_fields',array(__CLASS__,'new_term_editor'));
    add_action($tax.'_edit_form_fields',array(__CLASS__,'term_editor'));
+   add_action('created_'.$tax,array(__CLASS__,'save_new_term'));
    add_action('edited_'.$tax,array(__CLASS__,'save_term'));
   }
  }
- public static function term_editor($term) { if (current_user_can('edit_term',$term->term_id)) { echo '<tr class="form-field"><th scope="row">Translations</th><td>'; self::editor('term',$term->term_id); echo '</td></tr>'; } }
- public static function save_term($id) { if (current_user_can('edit_term',$id)) { $data=self::submitted('term',$id); if (null !== $data) { Translations::save('term',$id,$data); } } }
+ public static function new_term_editor($taxonomy) {
+  $object=get_taxonomy($taxonomy);
+  if ($object && in_array($taxonomy,Translations::taxonomies(),true) && current_user_can($object->cap->edit_terms)) {
+   echo '<div class="form-field"><h2>Translations</h2>'; self::editor('term',0,$taxonomy); echo '</div>';
+  }
+ }
+ public static function term_editor($term) { if (in_array($term->taxonomy,Translations::taxonomies(),true) && current_user_can('edit_term',$term->term_id)) { echo '<tr class="form-field"><th scope="row">Translations</th><td>'; self::editor('term',$term->term_id,$term->taxonomy); echo '</td></tr>'; } }
+ public static function save_new_term($id) { self::save_term($id,true); }
+ public static function save_term($id,$created=false) {
+  $term=get_term($id);
+  if ($term && !is_wp_error($term) && in_array($term->taxonomy,Translations::taxonomies(),true) && current_user_can('edit_term',$id)) {
+   $data=self::submitted('term',$created ? 0 : $id); if (null !== $data) { Translations::save('term',$id,$data); }
+  }
+ }
  public static function columns() {
   foreach (Translations::types() as $type) {
    add_filter('manage_'.$type.'_posts_columns',function($columns){$columns['et_translations']='Translations';return $columns;});
