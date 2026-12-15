@@ -21,7 +21,8 @@
   }
   throw new Error('Preview is still pending. Click preview again to resume.');
  }
- const source = kind => {
+ const source = (kind, box) => {
+  if (kind === 'quiz-question' || kind === 'quiz-answer') return Object.fromEntries([...box.querySelectorAll('.et-item-source')].map(field => [field.dataset.field, field.value || '']));
   if (kind === 'user') return Object.fromEntries([...document.querySelectorAll('.et-profile-source')].map(field => [field.dataset.field, field.value || '']));
   if (kind === 'term') return {title: (document.querySelector('input#name') || document.querySelector('#tag-name'))?.value || '', content: (document.querySelector('textarea#description') || document.querySelector('#tag-description'))?.value || ''};
   const editor = window.wp?.data?.select('core/editor');
@@ -59,11 +60,11 @@
   stopButton.addEventListener('click', () => { if (!busy || stopButton.disabled) return; generation++; showStop(false); status.textContent = 'Stopping translation…'; });
   box.querySelector('.et-preview').addEventListener('click', async () => {
    if (busy) return;
-   collect(); const snapshot = ++generation, english = source(box.dataset.kind), sourceSnapshot = JSON.stringify(english), onlyMissing = box.querySelector('.et-fill').checked;
+   collect(); const snapshot = ++generation, english = source(box.dataset.kind, box), sourceSnapshot = JSON.stringify(english), onlyMissing = box.querySelector('.et-fill').checked;
    const filled = value => String(value || '').replace(/<[^>]*>/g, '').replace(/&(?:nbsp|#160|#xA0);/gi, ' ').trim() !== '';
    if (!Object.values(english).some(filled)) { status.textContent = 'Enter the English source before translating.'; return; }
    const targets = [...box.querySelectorAll('.et-tab')].map(tab => tab.dataset.locale);
-   const cancelled = () => generation !== snapshot || JSON.stringify(source(box.dataset.kind)) !== sourceSnapshot;
+   const cancelled = () => generation !== snapshot || JSON.stringify(source(box.dataset.kind, box)) !== sourceSnapshot;
    busy = true; showStop(true); box.querySelector('.et-preview').disabled = true;
    try {
     const selectedDriver = box.querySelector('.et-driver').value;
@@ -93,7 +94,8 @@
      persist(); display();
     }
     }
-    status.textContent = box.dataset.kind === 'user' ? 'All languages ready. Review the tabs, then Update User / Update Profile to save.' : (box.dataset.kind === 'term' ? 'All languages ready. Review the tabs, then Add or Update to save.' : 'All languages ready. Review the tabs, then save your draft or publish.');
+    if (box.dataset.kind === 'quiz-question' || box.dataset.kind === 'quiz-answer') { status.textContent = 'All languages ready. Review the tabs, then Save translations for this item.'; return; }
+    status.textContent = box.dataset.kind === 'user' ? (box.dataset.dashboard === '1' ? 'All languages ready. Review the tabs, then Save translations.' : 'All languages ready. Review the tabs, then Update User / Update Profile to save.') : (box.dataset.kind === 'term' ? 'All languages ready. Review the tabs, then Add or Update to save.' : 'All languages ready. Review the tabs, then save your draft or publish.');
    } catch (error) { status.textContent = `${error.message} Completed languages were kept; click Translate all languages to resume.`; }
    finally { busy = false; showStop(false); box.querySelector('.et-preview').disabled = false; }
   });
@@ -112,6 +114,27 @@
    });
   }
   display();
+ });
+ document.querySelectorAll('.et-profile-save').forEach(button => {
+  button.addEventListener('click', async () => {
+   const section = button.closest('.et-dashboard-translations'), status = section.querySelector('.et-profile-save-status');
+   button.disabled = true;
+   try {
+    const translations = JSON.parse(section.querySelector('.et-data').value);
+    await api('profile-translations/' + Number(button.dataset.id), {translations}, 'PUT');
+    status.textContent = 'Translations saved.';
+   } catch (error) { status.textContent = error.message; }
+   finally { button.disabled = false; }
+  });
+ });
+ document.querySelectorAll('.et-quiz-save').forEach(button => {
+  button.addEventListener('click', async () => {
+   const section = button.closest('.et-quiz-item'), box = section.querySelector('.et-pll-editor'), status = section.querySelector('.et-quiz-save-status');
+   button.disabled = true;
+   try { await api('quiz-translations', {kind:box.dataset.kind,id:Number(box.dataset.id),translations:JSON.parse(box.querySelector('.et-data').value)}, 'PUT'); status.textContent = 'Translations saved.'; }
+   catch(error) { status.textContent = error.message; }
+   finally { button.disabled = false; }
+  });
  });
  // Native Polylang string rows retain native save handling; preview only fills the input.
  document.querySelectorAll('[name^="translation["]').forEach(input => {

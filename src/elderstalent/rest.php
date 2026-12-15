@@ -82,6 +82,7 @@ final class Rest {
  public static function can_preview($request) {
   $kind=$request['kind'] ?: 'post'; $id=absint($request['id']);
   if ('strings' === $kind) { return current_user_can('manage_options'); }
+  if (in_array($kind,array('quiz-question','quiz-answer'),true)) { return class_exists(QuizStrings::class) && QuizStrings::can_edit($request); }
   if ('user' === $kind) { return class_exists(Profiles::class) && $id && Profiles::supported($id) && current_user_can('edit_user',$id); }
   if ('term' === $kind) {
    if (!$id) {

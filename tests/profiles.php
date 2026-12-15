@@ -5,11 +5,12 @@ function add_action($hook,$callback,$priority=10,$args=1){$GLOBALS['profile_hook
 function wp_nonce_field($action,$name){echo '<input name="'.$name.'" value="valid">';}
 ob_start();require __DIR__.'/translations.php';ob_end_clean();
 require __DIR__.'/../src/elderstalent/profiles.php';
+require __DIR__.'/../src/elderstalent/publication.php';
 use EldersTalent\Polylang\Profiles as Profile;
 use EldersTalent\Polylang\Translations as Storage;
 use EldersTalent\Polylang\Admin as Editor;
 use EldersTalent\Polylang\Rest as Preview;
-Profile::boot();check(count($GLOBALS['profile_hooks'])===4,'profile view/save hooks registered');
+Profile::boot();check(count($GLOBALS['profile_hooks'])===7,'profile admin, dashboard and REST hooks registered');
 check(in_array('company',Storage::types(),true)&&Editor::supported('company'),'company gets canonical content translation editor');
 $GLOBALS['users'][91]=(object)array('ID'=>91,'roles'=>array('wcfm_vendor'));
 $GLOBALS['users'][92]=(object)array('ID'=>92,'roles'=>array('tutor_instructor'));
@@ -32,4 +33,8 @@ foreach($source as $key=>$value)check($GLOBALS['meta']['user'][91][$key]===$valu
 $before=$GLOBALS['meta'];$GLOBALS['denied']=array('edit_user:91');Profile::save(91);check($before===$GLOBALS['meta'],'unauthorized profile write rejected');$GLOBALS['denied']=array();
 $_POST['et_pll_nonce']='invalid';Profile::save(91);check($before===$GLOBALS['meta'],'invalid profile nonce rejected');
 Profile::save(93);check($before===$GLOBALS['meta'],'customer profile save excluded');
+$r=Profile::rest_save(array('id'=>91,'translations'=>array('ta'=>array('title'=>'Dashboard translation'))));
+check($r instanceof WP_REST_Response&&Storage::read('user',91,'ta')['title']==='Dashboard translation','dashboard REST saves only translated metadata');
+$before=$GLOBALS['meta'];$GLOBALS['denied']=array('edit_user:91');$r=Profile::rest_save(array('id'=>91,'translations'=>array('ta'=>array('title'=>'Denied'))));check(is_wp_error($r)&&$GLOBALS['meta']===$before,'dashboard REST cannot edit another profile without capability');$GLOBALS['denied']=array();
+$r=Profile::rest_save(array('id'=>91,'translations'=>array('xx'=>array('title'=>'Bad'))));check(is_wp_error($r)&&$GLOBALS['meta']===$before,'dashboard REST rejects malformed translations');
 echo "Profile checks completed.\n";
