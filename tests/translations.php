@@ -168,7 +168,7 @@ check(!$GLOBALS['writes'],'invalid nonce prevents translation save');
 
 $_POST['et_pll_nonce'] = 'valid';
 $_POST['et_pll_translations'] = wp_slash(json_encode(array('hi' => array('title' => 'Hindi draft'))));
-$canonicalTypes = array('courses', 'lesson', 'topics', 'tutor_quiz', 'job_listing', 'event_listing', 'product', 'tip', 'thought', 'humour_zone', 'spiritual_zone');
+$canonicalTypes = array('event_organizer', 'event_venue', 'company', 'courses', 'lesson', 'topics', 'tutor_quiz', 'job_listing', 'event_listing', 'product', 'tip', 'thought', 'humour_zone', 'spiritual_zone');
 foreach ($canonicalTypes as $index => $type) {
  $id = 200 + $index;
  $GLOBALS['types'][$id] = $type;

@@ -8,7 +8,7 @@ final class Translations {
   return array( 'en' => array('English','en_US'), 'hi' => array('हिन्दी','hi_IN'), 'ta' => array('தமிழ்','ta_IN'), 'te' => array('తెలుగు','te_IN'), 'kn' => array('ಕನ್ನಡ','kn_IN'), 'mr' => array('मराठी','mr'), 'bn' => array('বাংলা','bn_IN'), 'ml' => array('മലയാളം','ml_IN'), 'gu' => array('ગુજરાતી','gu_IN') );
  }
  public static function types() {
-  return (array) apply_filters('et_pll_single_id_types', array('company','courses','lesson','topics','tutor_quiz','job_listing','event_listing','product','tip','thought','humour_zone','spiritual_zone'));
+  return (array) apply_filters('et_pll_single_id_types', array('event_organizer','event_venue','company','courses','lesson','topics','tutor_quiz','job_listing','event_listing','product','tip','thought','humour_zone','spiritual_zone'));
  }
  public static function taxonomies() {
   $taxonomies=array('course-category','course-tag','product_cat','product_tag','product_brand','job_listing_category','job_listing_type','job_listing_region','job_listing_salary','job_listing_career_level','job_listing_experience','job_listing_gender','job_listing_industry','job_listing_qualification','job_listing_tag','event_listing_category','event_listing_type');

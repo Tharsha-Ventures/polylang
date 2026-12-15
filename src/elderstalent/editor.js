@@ -16,7 +16,7 @@
    const result = await api('preview', payload);
    if (cancelled()) throw new Error('Preview stopped. Existing translations were kept.');
    if (result.status === 'completed') return result;
-   notify('Translation pending; resuming the same job…');
+   notify(result.message || 'Translation pending; resuming the same job…');
    await sleep(Math.max(1, result.retry_after || 5) * 1000);
   }
   throw new Error('Preview is still pending. Click preview again to resume.');
