@@ -11,6 +11,7 @@ use EldersTalent\Polylang\Translations as Storage;
 use EldersTalent\Polylang\Admin as Editor;
 use EldersTalent\Polylang\Rest as Preview;
 Profile::boot();check(count($GLOBALS['profile_hooks'])===7,'profile admin, dashboard and REST hooks registered');
+check(isset($GLOBALS['profile_hooks']['after_wcfm_marketplace_settings'], $GLOBALS['profile_hooks']['tutor_profile_edit_form_after']),'provider translation panels use separate hooks after the native forms');
 check(in_array('company',Storage::types(),true)&&Editor::supported('company'),'company gets canonical content translation editor');
 $GLOBALS['users'][91]=(object)array('ID'=>91,'roles'=>array('wcfm_vendor'));
 $GLOBALS['users'][92]=(object)array('ID'=>92,'roles'=>array('tutor_instructor'));

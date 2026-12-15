@@ -9,7 +9,7 @@ final class Profiles {
   add_action('edit_user_profile',array(__CLASS__,'editor'));
   add_action('personal_options_update',array(__CLASS__,'save'));
   add_action('edit_user_profile_update',array(__CLASS__,'save'));
-  add_action('end_wcfm_vendor_settings',array(__CLASS__,'dashboard'));
+  add_action('after_wcfm_marketplace_settings',array(__CLASS__,'dashboard'));
   add_action('tutor_profile_edit_form_after',array(__CLASS__,'dashboard'));
   add_action('rest_api_init',array(__CLASS__,'register'));
  }
