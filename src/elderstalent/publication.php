@@ -45,7 +45,7 @@ final class Publication {
   return $missing;
  }
  public static function register() {
-  foreach (Translations::types() as $type) {
+  foreach (Translations::all_single_id_types() as $type) {
    register_rest_field($type,'et_pll_translations',array(
     'get_callback'=>function($object) { $out=array(); foreach (Translations::locales() as $language=>$label) { if ('en' !== $language) { $out[$language]=Translations::read('post',$object['id'],$language); } } return $out; },
     'update_callback'=>function($value,$post) {
@@ -63,8 +63,9 @@ final class Publication {
   if (null !== $staged && !self::valid($staged)) { return new \WP_Error('et_translations_invalid','Translations must contain valid language fields.',array('status'=>400)); }
   self::$rest_payload[$id]=$staged;
   $old=$id ? get_post($id) : null;
+  $post_type=$post->post_type ?? ($old->post_type ?? '');
   $status=$post->post_status ?? ($old->post_status ?? 'draft');
-  if (!self::enabled() || !in_array($status,array('publish','future'),true)) { return $post; }
+  if (!self::enabled() || !in_array($post_type,Translations::types(),true) || !in_array($status,array('publish','future'),true)) { return $post; }
   $source=array('title'=>$post->post_title ?? ($old->post_title ?? ''),'content'=>$post->post_content ?? ($old->post_content ?? ''),'excerpt'=>$post->post_excerpt ?? ($old->post_excerpt ?? ''));
   $missing=self::missing($id,$source,$staged);
   return $missing ? new \WP_Error('et_translations_required','Translate all languages before publishing. Missing: '.strtoupper(implode(', ',$missing)).'. Save a draft to keep your work.',array('status'=>400,'languages'=>$missing)) : $post;

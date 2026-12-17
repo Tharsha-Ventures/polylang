@@ -11,8 +11,8 @@ final class Rest {
   register_rest_route('et-pll/v1','/preview',array('methods'=>'POST','permission_callback'=>array(__CLASS__,'can_preview'),'callback'=>array(__CLASS__,'preview')));
   register_rest_route('et-pll/v1','/app-strings',array('methods'=>array('GET','PUT'),'permission_callback'=>function(){return current_user_can('manage_options');},'callback'=>array(__CLASS__,'app_strings')));
   foreach (get_post_types(array('show_in_rest'=>true),'objects') as $type) {
-   if (!in_array($type->name,array_merge(array('post','page'),Translations::types()),true)) { continue; }
-   register_rest_field($type->name,'lang',array('get_callback'=>function($object){return in_array(get_post_type($object['id']),Translations::types(),true) ? 'en' : pll_get_post_language($object['id']);},'schema'=>array('type'=>'string','readonly'=>true)));
+   if (!in_array($type->name,array_merge(array('post','page'),Translations::all_single_id_types()),true)) { continue; }
+   register_rest_field($type->name,'lang',array('get_callback'=>function($object){return in_array(get_post_type($object['id']),Translations::all_single_id_types(),true) ? 'en' : pll_get_post_language($object['id']);},'schema'=>array('type'=>'string','readonly'=>true)));
    register_rest_field($type->name,'translations',array('get_callback'=>array(__CLASS__,'post_links'),'schema'=>array('type'=>'object','readonly'=>true)));
    add_filter('rest_'.$type->name.'_collection_params',array(__CLASS__,'params'));
    add_filter('rest_'.$type->name.'_query',array(__CLASS__,'query'),10,2);
@@ -37,7 +37,7 @@ final class Rest {
  }
  public static function params($params) { $params['lang']=array('type'=>'string','enum'=>array_keys(Translations::locales()),'description'=>'EldersTalent content language'); return $params; }
  public static function query($args,$request) {
-  if ($request['lang'] && !array_intersect((array)($args['post_type'] ?? array()),Translations::types())) { $args['lang']=class_exists(Rollout::class) ? Rollout::locale($request['lang']) : $request['lang']; }
+  if ($request['lang'] && !array_intersect((array)($args['post_type'] ?? array()),Translations::all_single_id_types())) { $args['lang']=class_exists(Rollout::class) ? Rollout::locale($request['lang']) : $request['lang']; }
   return $args;
  }
  public static function term_query($args,$request) {
@@ -50,7 +50,7 @@ final class Rest {
  }
  public static function post_links($object) {
   $id=$object['id']; $out=array();
-  if (in_array(get_post_type($id),Translations::types(),true)) {
+  if (in_array(get_post_type($id),Translations::all_single_id_types(),true)) {
    $out['en']=$id;
    foreach (array_keys(Translations::locales()) as $locale) { $data=Translations::read('post',$id,$locale); if ('' !== $data['title'] || '' !== $data['content'] || '' !== $data['excerpt']) { $out[$locale]=$id; } }
   } else { foreach (pll_get_post_translations($id) as $lang=>$target) { if (self::readable_post($target)) { $out[$lang]=(int)$target; } } }
@@ -59,7 +59,7 @@ final class Rest {
  public static function prepare($response,$post,$request) {
   $locale=Translations::locale($request['lang']);
   if (class_exists(Rollout::class)) { $locale=Rollout::locale($locale); }
-  if (!$locale || 'en' === $locale || !in_array($post->post_type,Translations::types(),true) || post_password_required($post)) { return $response; }
+  if (!$locale || 'en' === $locale || !in_array($post->post_type,Translations::all_single_id_types(),true) || post_password_required($post)) { return $response; }
   $data=$response->get_data(); $saved=Translations::read('post',$post->ID,$locale);
   foreach (array('title','excerpt','content') as $field) {
    if ('' === $saved[$field] || !isset($data[$field])) { continue; }
@@ -84,6 +84,7 @@ final class Rest {
   if ('strings' === $kind) { return current_user_can('manage_options'); }
   if (in_array($kind,array('quiz-question','quiz-answer'),true)) { return class_exists(QuizStrings::class) && QuizStrings::can_edit($request); }
   if ('user' === $kind) { return class_exists(Profiles::class) && $id && Profiles::supported($id) && current_user_can('edit_user',$id); }
+  if (in_array($kind,array('bp-group','bp-activity'),true)) { return class_exists(Socialize::class) && $id && Socialize::can_edit($kind,$id); }
   if ('term' === $kind) {
    if (!$id) {
     $taxonomy=is_string($request['taxonomy']) ? $request['taxonomy'] : ''; $object=get_taxonomy($taxonomy);

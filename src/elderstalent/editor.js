@@ -24,6 +24,8 @@
  const source = (kind, box) => {
   if (kind === 'quiz-question' || kind === 'quiz-answer') return Object.fromEntries([...box.querySelectorAll('.et-item-source')].map(field => [field.dataset.field, field.value || '']));
   if (kind === 'user') return Object.fromEntries([...document.querySelectorAll('.et-profile-source')].map(field => [field.dataset.field, field.value || '']));
+  if (kind === 'bp-group') return {title: document.querySelector('#bp-groups-name')?.value || '', content: window.tinymce?.get('bp-groups-description')?.getContent() || document.querySelector('#bp-groups-description')?.value || ''};
+  if (kind === 'bp-activity') return {content: window.tinymce?.get('bp-activities-content')?.getContent() || document.querySelector('#bp-activities-content')?.value || ''};
   if (kind === 'term') return {title: (document.querySelector('input#name') || document.querySelector('#tag-name'))?.value || '', content: (document.querySelector('textarea#description') || document.querySelector('#tag-description'))?.value || ''};
   const editor = window.wp?.data?.select('core/editor');
   if (editor?.getEditedPostAttribute) return Object.fromEntries(['title','excerpt','content'].map(field => [field, editor.getEditedPostAttribute(field) || '']));

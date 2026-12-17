@@ -75,8 +75,9 @@ $GLOBALS['options']['et_pll_locales_seeded']=1;
 T::seed();T::seed();
 check($GLOBALS['seed_adds']===array('ml','gu'),'existing seven-language setup adds only missing languages and remains idempotent');
 check(!T::locale('xx') && !T::locale(array()),'invalid locale rejected');
-$types=T::post_types(array('courses'=>'courses','product'=>'product','post'=>'post','page'=>'page'));
-check(!isset($types['courses']) && !isset($types['product']) && isset($types['post'],$types['page']),'transactional types excluded from linked translation model');
+$types=T::post_types(array_merge(array_combine(T::types(),T::types()),array('post'=>'post','page'=>'page')));
+foreach(T::types() as $singleType){check(!isset($types[$singleType]),"$singleType excluded from linked translation model");}
+check(isset($types['post'],$types['page']),'editorial post and page remain in linked translation model');
 T::save('post',42,array('hi'=>array('title'=>"नमस्ते O'Reilly",'content'=>'<p>Hindi</p><script>alert(1)</script>','meta'=>array('provider'=>'RunPod','verified'=>true)),'xx'=>array('title'=>'invalid'),'en'=>array('title'=>'overwrite')));
 check(T::field('English','title',42)==="नमस्ते O'Reilly",'single-ID translation preserves Unicode and apostrophes');
 check(T::field('English excerpt','excerpt',42)==='English excerpt','missing field falls back to source');
@@ -168,7 +169,7 @@ check(!$GLOBALS['writes'],'invalid nonce prevents translation save');
 
 $_POST['et_pll_nonce'] = 'valid';
 $_POST['et_pll_translations'] = wp_slash(json_encode(array('hi' => array('title' => 'Hindi draft'))));
-$canonicalTypes = array('event_organizer', 'event_venue', 'company', 'courses', 'lesson', 'topics', 'tutor_quiz', 'job_listing', 'event_listing', 'product', 'tip', 'thought', 'humour_zone', 'spiritual_zone');
+$canonicalTypes = array('event_organizer', 'event_venue', 'company', 'courses', 'course-bundle', 'offline_courses', 'lesson', 'topics', 'tutor_quiz', 'tutor_assignments', 'job_listing', 'event_listing', 'product', 'tip', 'thought', 'challenge', 'humour_zone', 'spiritual_zone');
 foreach ($canonicalTypes as $index => $type) {
  $id = 200 + $index;
  $GLOBALS['types'][$id] = $type;

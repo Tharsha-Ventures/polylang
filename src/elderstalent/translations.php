@@ -8,10 +8,16 @@ final class Translations {
   return array( 'en' => array('English','en_US'), 'hi' => array('हिन्दी','hi_IN'), 'ta' => array('தமிழ்','ta_IN'), 'te' => array('తెలుగు','te_IN'), 'kn' => array('ಕನ್ನಡ','kn_IN'), 'mr' => array('मराठी','mr'), 'bn' => array('বাংলা','bn_IN'), 'ml' => array('മലയാളം','ml_IN'), 'gu' => array('ગુજરાતી','gu_IN') );
  }
  public static function types() {
-  return (array) apply_filters('et_pll_single_id_types', array('event_organizer','event_venue','company','courses','lesson','topics','tutor_quiz','job_listing','event_listing','product','tip','thought','humour_zone','spiritual_zone'));
+  return (array) apply_filters('et_pll_single_id_types', array('event_organizer','event_venue','company','courses','course-bundle','offline_courses','lesson','topics','tutor_quiz','tutor_assignments','job_listing','event_listing','product','tip','thought','challenge','humour_zone','spiritual_zone'));
+ }
+ public static function optional_types() {
+  return (array) apply_filters('et_pll_optional_single_id_types', array('forum','topic','reply'));
+ }
+ public static function all_single_id_types() {
+  return array_values(array_unique(array_merge(self::types(), self::optional_types())));
  }
  public static function taxonomies() {
-  $taxonomies=array('course-category','course-tag','product_cat','product_tag','product_brand','job_listing_category','job_listing_type','job_listing_region','job_listing_salary','job_listing_career_level','job_listing_experience','job_listing_gender','job_listing_industry','job_listing_qualification','job_listing_tag','event_listing_category','event_listing_type');
+  $taxonomies=array('course-category','course-tag','product_cat','product_tag','product_brand','job_listing_category','job_listing_type','job_listing_region','job_listing_salary','job_listing_career_level','job_listing_experience','job_listing_gender','job_listing_industry','job_listing_qualification','job_listing_tag','resume_region','resume_category','resume_skill','resume_experience','resume_age','resume_current_salary','resume_expected_salary','resume_gender','resume_education_level','resume_language','event_listing_category','event_listing_type','report-type','topic-tag','bp_member_type','bp_group_type');
   // WooCommerce attributes are configurable; preserve their existing option IDs too.
   if (function_exists('get_taxonomies')) {
    foreach (get_taxonomies(array('show_ui'=>true),'objects') as $taxonomy) {
@@ -33,7 +39,7 @@ final class Translations {
   add_action('admin_init', array(__CLASS__,'seed'));
  }
  public static function post_types($types) {
-  foreach (self::types() as $type) { unset($types[$type]); $types = array_diff($types, array($type)); }
+  foreach (self::all_single_id_types() as $type) { unset($types[$type]); $types = array_diff($types, array($type)); }
   $types['post']='post'; $types['page']='page'; return $types;
  }
  public static function term_types($types) {
@@ -80,7 +86,7 @@ final class Translations {
   }
  }
  public static function field($value,$field,$id,$locale='') {
-  if (!in_array(get_post_type($id), self::types(), true)) { return $value; }
+  if (!in_array(get_post_type($id), self::all_single_id_types(), true)) { return $value; }
   $locale=$locale ?: self::active();
   if ('en' === $locale) { return $value; }
   $translated=get_post_meta($id,'_et_i18n_'.$locale.'_'.$field,true);

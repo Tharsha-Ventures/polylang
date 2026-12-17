@@ -14,13 +14,13 @@ final class Admin {
   add_action('admin_notices',array(__CLASS__,'notices'));
   add_action('init',array(__CLASS__,'columns'),100);
  }
- public static function supported($type) { return in_array($type,array_merge(array('post','page'),Translations::types()),true); }
+ public static function supported($type) { return in_array($type,array_merge(array('post','page'),Translations::all_single_id_types()),true); }
  public static function metaboxes($type) {
   if (self::supported($type)) { add_meta_box('et-pll-translations','EldersTalent translations',array(__CLASS__,'post_editor'),$type,'normal','default',array('__block_editor_compatible_meta_box'=>true)); }
  }
  public static function assets() {
   $screen=get_current_screen(); if (!$screen) { return; }
-  if (!in_array($screen->base,array('post','term','edit-tags','user-edit','profile'),true) && false === strpos($screen->id,'mlang') && false === strpos($screen->id,'et-pll')) { return; }
+  if (!in_array($screen->base,array('post','term','edit-tags','user-edit','profile'),true) && false === strpos($screen->id,'mlang') && false === strpos($screen->id,'et-pll') && false === strpos($screen->id,'bp-groups') && false === strpos($screen->id,'bp-activity')) { return; }
   self::enqueue();
  }
  public static function enqueue() {
@@ -30,7 +30,7 @@ final class Admin {
   wp_enqueue_style('et-pll-editor',plugins_url('src/elderstalent/editor.css',POLYLANG_FILE),array(),$version);
  }
  public static function post_editor($post) {
-  if (!in_array($post->post_type,Translations::types(),true)) {
+  if (!in_array($post->post_type,Translations::all_single_id_types(),true)) {
    $lang=pll_get_post_language($post->ID);
    if ($lang && 'en' !== $lang) { echo '<p>Edit translations from the English source post. This post remains editable through its normal editor.</p>'; return; }
   }
@@ -41,8 +41,9 @@ final class Admin {
   foreach (Translations::locales() as $locale=>$label) {
    if ('en' === $locale) { continue; }
    if (in_array($kind,array('quiz-question','quiz-answer'),true)) { $out[$locale]=QuizStrings::read($kind,$id,$locale); continue; }
+   if (in_array($kind,array('bp-group','bp-activity'),true)) { $out[$locale]=class_exists(Socialize::class) ? Socialize::read($kind,$id,$locale) : array(); continue; }
    if ('term' === $kind && !$id) { $out[$locale]=array(); continue; }
-   if ('post' === $kind && !in_array(get_post_type($id),Translations::types(),true)) {
+   if ('post' === $kind && !in_array(get_post_type($id),Translations::all_single_id_types(),true)) {
     $target=pll_get_post($id,$locale); $post=$target ? get_post($target) : null;
     $out[$locale]=$post && current_user_can('edit_post',$target) ? array('title'=>$post->post_title,'excerpt'=>$post->post_excerpt,'content'=>$post->post_content,'meta'=>get_post_meta($target,'_et_translation_meta',true)) : array();
    } else { $out[$locale]=Translations::read($kind,$id,$locale); }
@@ -51,19 +52,22 @@ final class Admin {
  }
  public static function editor($kind,$id,$taxonomy='',$source=null,$dashboard=false) {
   $quiz_item=in_array($kind,array('quiz-question','quiz-answer'),true);
+  $single_id='post' === $kind && in_array(get_post_type($id),Translations::all_single_id_types(),true);
+  $optional_post='post' === $kind && in_array(get_post_type($id),Translations::optional_types(),true);
   if(!$quiz_item)wp_nonce_field('et_pll_save_'.$kind.'_'.$id,'et_pll_nonce');
-  echo '<div class="et-pll-editor" data-kind="'.esc_attr($kind).'" data-id="'.esc_attr($id).'" data-taxonomy="'.esc_attr($taxonomy).'" data-dashboard="'.($dashboard?'1':'0').'" data-single-id="'.('post' === $kind && in_array(get_post_type($id),Translations::types(),true) ? '1' : '0').'">';
+  echo '<div class="et-pll-editor" data-kind="'.esc_attr($kind).'" data-id="'.esc_attr($id).'" data-taxonomy="'.esc_attr($taxonomy).'" data-dashboard="'.($dashboard?'1':'0').'" data-single-id="'.($single_id ? '1' : '0').'">';
   if(is_array($source))foreach($source as $field=>$value)echo '<p><label>Saved English '.esc_html($field).'<textarea class="widefat et-item-source" data-field="'.esc_attr($field).'" readonly>'.esc_html($value).'</textarea></label></p>';
-  echo $quiz_item ? '<p>Translate this display text, review all eight languages, then use Save translations for this item.</p>' : ('user' === $kind ? '<p>Translate the saved public profile text, then use the save action below.</p>' : ('term' === $kind ? '<p>English is the source. Translate the name and description, review each language, then use Add or Update to save.</p>' : '<p>English is the source. Preview translations, edit them, then use Update / Publish to save. Linked post translations are created as drafts.</p>'));
+  echo $quiz_item ? '<p>Translate this display text, review all eight languages, then use Save translations for this item.</p>' : ('user' === $kind ? '<p>Translate the saved public profile text, then use the save action below.</p>' : ('term' === $kind ? '<p>English is the source. Translate the name and description, review each language, then use Add or Update to save.</p>' : ('bp-group' === $kind ? '<p>English is the source. Translate the group name and description, review each language, then use Save Changes.</p>' : ('bp-activity' === $kind ? '<p>English is the source. Translate the activity text, review each language, then use Update Activity.</p>' : '<p>English is the source. Preview translations, edit them, then use Update / Publish to save. Linked post translations are created as drafts.</p>'))));
   echo '<p><label>Provider <select class="et-driver"><option value="runpod" selected>RunPod</option><option value="sarvam">Sarvam</option><option value="aws">AWS</option></select></label> <label><input type="checkbox" class="et-fill" checked> Fill missing fields only</label></p>';
   echo '<div class="et-tabs" role="tablist" aria-label="Translation language">';
   foreach (Translations::locales() as $locale=>$label) { if ('en' !== $locale) { echo '<button type="button" class="button et-tab" role="tab" aria-selected="false" data-locale="'.esc_attr($locale).'">'.esc_html($label[0]).'</button> '; } }
   echo '</div><p><button type="button" class="button button-primary et-preview">Translate all languages</button> <button type="button" class="button et-cancel" hidden disabled>Stop translation</button> <span class="et-status" role="status" aria-live="polite"></span></p>';
-  echo $quiz_item ? '<p>Original answer text, IDs and grading values are preserved. Keep every {dash} placeholder unchanged.</p>' : ('user' === $kind ? '<p>All eight languages are prepared together. Only the public organization name and biography/store descriptions are translated.</p>' : ('term' === $kind ? '<p>Translate the English name and description into all eight languages. Review the tabs, then use Add or Update to save. The option ID, slug and parent stay unchanged.</p>' : '<p>One click prepares every language. Review the tabs and save your draft. When multilingual views are enabled, publishing requires translations in all eight languages.</p>'));
+  echo $quiz_item ? '<p>Original answer text, IDs and grading values are preserved. Keep every {dash} placeholder unchanged.</p>' : ('user' === $kind ? '<p>All eight languages are prepared together. Only the public organization name and biography/store descriptions are translated.</p>' : ('term' === $kind ? '<p>Translate the English name and description into all eight languages. Review the tabs, then use Add or Update to save. The option ID, slug and parent stay unchanged.</p>' : (in_array($kind,array('bp-group','bp-activity'),true) || $optional_post ? '<p>One click prepares every language. Translations are optional for this content type; missing languages fall back to English.</p>' : '<p>One click prepares every language. Review the tabs and save your draft. When multilingual views are enabled, publishing requires translations in all eight languages.</p>')));
   foreach (array('title'=>'Title','excerpt'=>'Excerpt','content'=>'Content / HTML') as $key=>$label) {
-   if ('term' === $kind && 'excerpt' === $key) { continue; }
+   if (('term' === $kind || 'bp-group' === $kind) && 'excerpt' === $key) { continue; }
+   if ('bp-activity' === $kind && 'content' !== $key) { continue; }
    if($quiz_item && !array_key_exists($key,$source??array()))continue;
-   $label='term' === $kind ? ('title' === $key ? 'Name' : 'Description') : $label;
+   $label=('term' === $kind || 'bp-group' === $kind) ? ('title' === $key ? 'Name' : 'Description') : $label;
    if ('user' === $kind) { $label=array('title'=>'Organization / store name','excerpt'=>'Vendor description','content'=>'Instructor biography')[$key]; }
    echo '<p><label>'.esc_html($label).'<textarea class="widefat et-field" data-field="'.esc_attr($key).'" rows="'.('content' === $key ? '8' : '2').'"></textarea></label></p>';
   }
@@ -86,7 +90,7 @@ final class Admin {
  public static function save_post($id,$post) {
   if (self::$saving || !self::supported($post->post_type) || wp_is_post_revision($id) || wp_is_post_autosave($id) || (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) || !current_user_can('edit_post',$id)) { return; }
   $data=self::submitted('post',$id); if (null === $data) { return; }
-  if (in_array($post->post_type,Translations::types(),true)) { Translations::save('post',$id,$data); return; }
+  if (in_array($post->post_type,Translations::all_single_id_types(),true)) { Translations::save('post',$id,$data); return; }
   $lang=pll_get_post_language($id); if ($lang && 'en' !== $lang) { self::error('Use the English source post to save linked translations.'); return; }
   $links=pll_get_post_translations($id);
   foreach ($data as $locale=>$fields) {
@@ -134,7 +138,7 @@ final class Admin {
   }
  }
  public static function columns() {
-  foreach (Translations::types() as $type) {
+  foreach (Translations::all_single_id_types() as $type) {
    add_filter('manage_'.$type.'_posts_columns',function($columns){$columns['et_translations']='Translations';return $columns;});
    add_action('manage_'.$type.'_posts_custom_column',array(__CLASS__,'column'),10,2);
   }
@@ -154,7 +158,7 @@ final class Admin {
   echo '<div class="wrap" id="et-app-strings"><h1>App & API strings</h1><p>Load a language bundle, edit its JSON values, then explicitly save it to the translation API.</p><p><select id="et-app-locale">';
   foreach (Translations::locales() as $slug=>$label) { echo '<option value="'.esc_attr($slug).'">'.esc_html($label[0]).'</option>'; }
   echo '</select> <button type="button" class="button" id="et-app-load">Load strings</button> <button type="button" class="button button-primary" id="et-app-save" disabled>Save strings</button></p><textarea id="et-app-json" class="large-text code" rows="24" aria-label="Translation strings JSON" disabled></textarea><p role="status" id="et-app-status"></p><h2>Content type inventory</h2><p>Single-ID types registered on this environment:</p><ul>';
-  foreach (Translations::types() as $type) { echo '<li>'.esc_html($type).': '.(post_type_exists($type) ? 'registered' : 'not registered').'</li>'; }
+  foreach (Translations::all_single_id_types() as $type) { echo '<li>'.esc_html($type).': '.(post_type_exists($type) ? 'registered' : 'not registered').'</li>'; }
   echo '</ul></div>';
  }
  private static function error($text) { set_transient('et_pll_notice_'.get_current_user_id(),$text,MINUTE_IN_SECONDS); }

@@ -41,7 +41,7 @@ final class Urls {
  }
 
  public static function rewrite_hooks() {
-  foreach (array_merge(Translations::types(), Translations::taxonomies()) as $type) {
+  foreach (array_merge(Translations::all_single_id_types(), Translations::taxonomies()) as $type) {
    add_filter($type . '_rewrite_rules', array(__CLASS__, 'rewrite_rules'), 30);
   }
  }
@@ -75,7 +75,7 @@ final class Urls {
  }
 
  public static function post_link($url, $post) {
-  return self::enabled() && $url && $post && in_array($post->post_type, Translations::types(), true)
+  return self::enabled() && $url && $post && in_array($post->post_type, Translations::all_single_id_types(), true)
    ? self::with_language($url, self::link_language()) : $url;
  }
 
@@ -84,17 +84,17 @@ final class Urls {
  }
 
  public static function archive_link($url, $type) {
-  return self::enabled() && in_array($type, Translations::types(), true) ? self::with_language($url, self::link_language()) : $url;
+  return self::enabled() && in_array($type, Translations::all_single_id_types(), true) ? self::with_language($url, self::link_language()) : $url;
  }
 
  public static function translation_url($url, $language, $id) {
   if (!self::enabled()) { return $url; }
-  if (is_post_type_archive(Translations::types())) {
+  if (is_post_type_archive(Translations::all_single_id_types())) {
    $type = get_query_var('post_type');
    $type = is_array($type) ? reset($type) : $type;
    return self::with_language(get_post_type_archive_link($type), $language);
   }
-  if (is_singular(Translations::types()) && $id) { return self::with_language(get_permalink($id), $language); }
+  if (is_singular(Translations::all_single_id_types()) && $id) { return self::with_language(get_permalink($id), $language); }
   if (is_tax(Translations::taxonomies()) && $id) {
    $link = get_term_link($id);
    if (!is_wp_error($link)) { return self::with_language($link, $language); }
@@ -103,11 +103,11 @@ final class Urls {
  }
 
  public static function canonical($url) {
-  return self::enabled() && $url && (is_singular(Translations::types()) || is_tax(Translations::taxonomies()) || is_post_type_archive(Translations::types())) ? self::with_language($url, self::link_language()) : $url;
+  return self::enabled() && $url && (is_singular(Translations::all_single_id_types()) || is_tax(Translations::taxonomies()) || is_post_type_archive(Translations::all_single_id_types())) ? self::with_language($url, self::link_language()) : $url;
  }
 
  public static function seo_title($title) {
-  if (!is_singular(Translations::types())) { return $title; }
+  if (!is_singular(Translations::all_single_id_types())) { return $title; }
   $post = get_post(get_queried_object_id());
   if (!$post || post_password_required($post) || '' === $post->post_title) { return $title; }
   $translated = Translations::field($post->post_title, 'title', $post->ID);
@@ -118,7 +118,7 @@ final class Urls {
   if (!self::enabled() || is_admin() || wp_doing_ajax() || (defined('REST_REQUEST') && REST_REQUEST) || is_preview() ||
       !in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', array('GET','HEAD'), true) ||
       array_intersect(array_keys($_GET), array('add-to-cart','wc-ajax','download_file','key','action','_wpnonce')) ||
-      !(is_singular(Translations::types()) || is_tax(Translations::taxonomies()) || is_post_type_archive(Translations::types()))) { return; }
+      !(is_singular(Translations::all_single_id_types()) || is_tax(Translations::taxonomies()) || is_post_type_archive(Translations::all_single_id_types()))) { return; }
   $query = isset($_GET['lang']) && is_string($_GET['lang']) ? Translations::locale($_GET['lang']) : '';
   $prefix = PLL()->links_model->get_language_from_url();
   $language = Rollout::locale($prefix ?: ($query ?: 'en'));

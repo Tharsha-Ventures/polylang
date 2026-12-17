@@ -8,7 +8,7 @@ ob_start();require __DIR__.'/translations.php';ob_end_clean();
 use EldersTalent\Polylang\Translations as Options;
 use EldersTalent\Polylang\Admin as Form;
 use EldersTalent\Polylang\Rest as Preview;
-$expected=array('job_listing_region','job_listing_category','job_listing_type','job_listing_salary','job_listing_career_level','job_listing_experience','job_listing_gender','job_listing_industry','job_listing_qualification','job_listing_tag','event_listing_category','event_listing_type','course-category','course-tag','product_cat','product_tag','product_brand');
+$expected=array('job_listing_region','job_listing_category','job_listing_type','job_listing_salary','job_listing_career_level','job_listing_experience','job_listing_gender','job_listing_industry','job_listing_qualification','job_listing_tag','resume_region','resume_category','resume_skill','resume_experience','resume_age','resume_current_salary','resume_expected_salary','resume_gender','resume_education_level','resume_language','event_listing_category','event_listing_type','report-type','topic-tag','bp_member_type','bp_group_type','course-category','course-tag','product_cat','product_tag','product_brand');
 foreach($expected as $taxonomy)check(in_array($taxonomy,Options::taxonomies(),true),'translation coverage: '.$taxonomy);
 $GLOBALS['taxonomy_objects']=array((object)array('name'=>'pa_color','object_type'=>array('product')),(object)array('name'=>'pa_private','object_type'=>array('resume')));
 check(in_array('pa_color',Options::taxonomies(),true)&&!in_array('pa_private',Options::taxonomies(),true),'only product option attributes extend supported taxonomies');

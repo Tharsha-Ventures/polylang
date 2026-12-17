@@ -6,7 +6,7 @@ Prepared 2026-12-07 as tharsha/polylang-elderstalent 3.9.2.3. The exact upstream
 
 Polylang is by WP SYNTEX; copyright 2011-2019 Frédéric Demarle and 2019-2026 WP SYNTEX. Original LICENSE, readmes, source notices, plugin author and text domain are preserved. This package remains GPL-3.0-or-later independently of Bedrock's MIT license. Bundled dependencies retain their own licenses under vendor/.
 
-Tharsha Ventures adds the translation extensions documented in CUSTOM-TRANSLATIONS.md, plus Composer packaging and runtime artifacts. The fork plugin header and Composer package are version `3.9.2.4`. `POLYLANG_VERSION` retains upstream `3.9.2` for compatibility. Original author and license notices are retained.
+Tharsha Ventures adds the translation extensions documented in CUSTOM-TRANSLATIONS.md, plus Composer packaging and runtime artifacts. The fork plugin header and Composer package are version `3.9.2.5`. `POLYLANG_VERSION` retains upstream `3.9.2` for compatibility. Original author and license notices are retained.
 
 ## Rebuilding
 
@@ -24,6 +24,6 @@ Google Language Translator remains installed until staging verification in a lat
 
 ## Organization publication
 
-Release packaging is maintained on `codex/bedrock-package`. The published `3.9.2.3` tag is the current Bedrock pin. The `3.9.2.4` candidate adds WooCommerce product-name localization and includes the REST zero-value fix and preview polling checks. Verify a clean Bedrock installation and staging activation of the new tag before replacing Google Language Translator.
+Release `3.9.2.5` is maintained on `feature/multilanguage` and supersedes Bedrock's `3.9.2.4` pin. It includes the subsequent routing, rollout, RunPod recovery, quiz and provider dashboard changes, plus single-ID coverage for course bundles, offline courses, assignments, challenges, resume options and report types. Optional BuddyPress group/activity and bbPress topic/reply translations preserve canonical IDs without imposing the catalog publication requirement. The standard `composer test:elderstalent` command includes taxonomy form-option and Socialize authorization/save checks. Publish the immutable release tag before updating Bedrock's exact requirement and lock reference; local copies of the installed plugin are not a deployment mechanism.
 
 Validation: production webpack build, root and package Composer validation, local autoload smoke check, and upstream source comparison during initial packaging. The custom translation extension now adds one bootstrap include and fork identification in polylang.php. WordPress activation remains a staging check. Keep node_modules outside the package before root Composer mirroring; path installations may copy ignored build tools.
