@@ -37,7 +37,7 @@ final class QuizStrings {
  }
  public static function can_edit($request) {
   $item=self::item($request['kind'],absint($request['id']));
-  return $item && 'tutor_quiz'===get_post_type($item['quiz']) && current_user_can('edit_post',$item['quiz']);
+  return $item && 'tutor_quiz'===get_post_type($item['quiz']) && (current_user_can('edit_post',$item['quiz'])||(class_exists(FormTranslations::class)&&FormTranslations::can_edit($item['quiz'],'tutor_quiz')));
  }
  public static function key($kind,$id,$language,$field) { return '_et_'.str_replace('-','_',$kind).'_'.(int)$id.'_'.$language.'_'.$field; }
  public static function read($kind,$id,$language) {
@@ -58,7 +58,7 @@ final class QuizStrings {
   return new \WP_REST_Response(array('saved'=>true));
  }
  public static function editor($post) {
-  if(!current_user_can('edit_post',$post->ID))return;
+  if(!current_user_can('edit_post',$post->ID)&&(!class_exists(FormTranslations::class)||!FormTranslations::can_edit($post->ID,'tutor_quiz')))return;
   global $wpdb;$questions=$wpdb->get_results($wpdb->prepare("SELECT question_id FROM {$wpdb->prefix}tutor_quiz_questions WHERE quiz_id=%d ORDER BY question_id",$post->ID));
   echo '<p>Display translations only. Save English quiz changes first. Answer IDs, correct answers and grading values stay unchanged. Use Save translations for each item.</p>';
   foreach($questions as $question){self::panel('quiz-question',(int)$question->question_id);$answers=$wpdb->get_col($wpdb->prepare("SELECT answer_id FROM {$wpdb->prefix}tutor_quiz_question_answers WHERE belongs_question_id=%d ORDER BY answer_id",$question->question_id));foreach($answers as $id)self::panel('quiz-answer',(int)$id);}

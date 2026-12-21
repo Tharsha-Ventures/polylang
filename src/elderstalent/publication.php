@@ -74,6 +74,7 @@ final class Publication {
   if (!self::enabled() || !in_array($data['post_type'] ?? '',Translations::types(),true) || !in_array($data['post_status'] ?? '',array('publish','future'),true)) { return $data; }
   $id=(int)($postarr['ID'] ?? 0);
   $staged=self::$rest_payload[$id] ?? Admin::submitted('post',$id);
+  if(null===$staged&&class_exists(FormTranslations::class))$staged=FormTranslations::staged($id,$data['post_type']);
   $source=array('title'=>wp_unslash($data['post_title'] ?? ''),'content'=>wp_unslash($data['post_content'] ?? ''),'excerpt'=>wp_unslash($data['post_excerpt'] ?? ''));
   $missing=self::missing($id,$source,$staged);
   if (!$missing) { return $data; }

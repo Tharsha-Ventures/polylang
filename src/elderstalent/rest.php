@@ -81,6 +81,10 @@ final class Rest {
  }
  public static function can_preview($request) {
   $kind=$request['kind'] ?: 'post'; $id=absint($request['id']);
+  if('provider-form'===$kind&&class_exists(ProviderFormTranslations::class))return $id?current_user_can('edit_user',$id):ProviderFormTranslations::can_preview();
+  if('application-form'===$kind)return $id&&'job_application_form'===get_post_type($id)&&current_user_can('edit_post',$id);
+  if(in_array($kind,array('bp-group','bp-activity'),true)&&class_exists(CommunityForms::class)&&CommunityForms::allowed($kind,$id))return true;
+  if (class_exists(FormTranslations::class) && FormTranslations::can_preview($request)) { return true; }
   if ('strings' === $kind) { return current_user_can('manage_options'); }
   if (in_array($kind,array('quiz-question','quiz-answer'),true)) { return class_exists(QuizStrings::class) && QuizStrings::can_edit($request); }
   if ('user' === $kind) { return class_exists(Profiles::class) && $id && Profiles::supported($id) && current_user_can('edit_user',$id); }

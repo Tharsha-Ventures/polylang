@@ -22,6 +22,15 @@
   throw new Error('Preview is still pending. Click preview again to resume.');
  }
  const source = (kind, box) => {
+  if (['saved','saved-fields'].includes(box?.dataset.mode)) return Object.fromEntries([...box.querySelectorAll('.et-item-source')].map(field => [field.dataset.field, field.value || '']));
+  if (['inline', 'vendor-term', 'daily'].includes(box?.dataset.mode)) {
+   const scope = box.dataset.mode === 'vendor-term' ? box.closest('.wcfm_add_new_taxonomy_form,.et-vendor-attribute-form') : box.dataset.mode === 'daily' ? (box.closest('.quiz-question-block') || box.closest('form')) : box.closest('form');
+   let map = {}; try { map = JSON.parse(box.dataset.sourceMap || '{}'); } catch { return {}; }
+   return Object.fromEntries(Object.entries(map).map(([field, selector]) => {
+    const input = scope?.querySelector(selector);
+    return [field, (input?.id && window.tinymce?.get(input.id)?.getContent()) || input?.value || ''];
+   }));
+  }
   if (kind === 'quiz-question' || kind === 'quiz-answer') return Object.fromEntries([...box.querySelectorAll('.et-item-source')].map(field => [field.dataset.field, field.value || '']));
   if (kind === 'user') return Object.fromEntries([...document.querySelectorAll('.et-profile-source')].map(field => [field.dataset.field, field.value || '']));
   if (kind === 'bp-group') return {title: document.querySelector('#bp-groups-name')?.value || '', content: window.tinymce?.get('bp-groups-description')?.getContent() || document.querySelector('#bp-groups-description')?.value || ''};
@@ -31,14 +40,24 @@
   if (editor?.getEditedPostAttribute) return Object.fromEntries(['title','excerpt','content'].map(field => [field, editor.getEditedPostAttribute(field) || '']));
   return {title: document.querySelector('#title')?.value || '', excerpt: document.querySelector('#excerpt')?.value || '', content: window.tinymce?.get('content')?.getContent() || document.querySelector('#content')?.value || ''};
  };
- document.querySelectorAll('.et-pll-editor').forEach(box => {
+ const initialized = new WeakSet();
+ const initEditor = box => {
+  if (initialized.has(box)) return;
+  initialized.add(box);
   const hidden = box.querySelector('.et-data'), dirty = box.querySelector('.et-dirty'), fields = [...box.querySelectorAll('.et-field')], verified = box.querySelector('.et-verified'), status = box.querySelector('.et-status');
-  let data; try { data = JSON.parse(hidden.value); } catch { status.textContent = 'Translation data could not be loaded.'; return; }
+  let data; try {
+   data = JSON.parse(hidden.value);
+   // PHP's empty arrays encode as [], but locale keys must be object properties.
+   // JSON.stringify drops named properties added to an Array.
+   if (Array.isArray(data)) data = {};
+   hidden.value = JSON.stringify(data);
+  } catch { status.textContent = 'Translation data could not be loaded.'; return; }
+  const initial = hidden.value;
   let locale = 'hi', generation = 0, busy = false;
   const stopButton = box.querySelector('.et-cancel');
   const showStop = running => { stopButton.hidden = !running; stopButton.disabled = !running; };
   showStop(false);
-  const identity = () => ({kind: box.dataset.kind, id: Number(box.dataset.id), ...(box.dataset.kind === 'term' && Number(box.dataset.id) === 0 ? {taxonomy: box.dataset.taxonomy} : {})});
+  const identity = () => ({kind: box.dataset.kind, id: Number(box.dataset.id), ...(['term','vendor-term'].includes(box.dataset.kind) && Number(box.dataset.id) === 0 ? {taxonomy: box.dataset.taxonomy} : {}), ...(box.dataset.mode ? {post_type:box.dataset.postType, form_nonce:box.dataset.formNonce} : {})});
   const persist = () => {
    hidden.value = JSON.stringify(data); dirty.value = '1';
    if (box.dataset.singleId === '1' && window.wp?.data?.dispatch) {
@@ -97,7 +116,7 @@
     }
     }
     if (box.dataset.kind === 'quiz-question' || box.dataset.kind === 'quiz-answer') { status.textContent = 'All languages ready. Review the tabs, then Save translations for this item.'; return; }
-    status.textContent = box.dataset.kind === 'user' ? (box.dataset.dashboard === '1' ? 'All languages ready. Review the tabs, then Save translations.' : 'All languages ready. Review the tabs, then Update User / Update Profile to save.') : (box.dataset.kind === 'term' ? 'All languages ready. Review the tabs, then Add or Update to save.' : 'All languages ready. Review the tabs, then save your draft or publish.');
+    status.textContent = box?.dataset.mode === 'saved' ? 'All languages ready. Review the tabs, then Save translations.' : box.dataset.mode ? 'All languages ready. Review the tabs, then save the form.' : box.dataset.kind === 'user' ? (box.dataset.dashboard === '1' ? 'All languages ready. Review the tabs, then Save translations.' : 'All languages ready. Review the tabs, then Update User / Update Profile to save.') : (box.dataset.kind === 'term' ? 'All languages ready. Review the tabs, then Add or Update to save.' : 'All languages ready. Review the tabs, then save your draft or publish.');
    } catch (error) { status.textContent = `${error.message} Completed languages were kept; click Translate all languages to resume.`; }
    finally { busy = false; showStop(false); box.querySelector('.et-preview').disabled = false; }
   });
@@ -106,7 +125,7 @@
    // Opaque sandbox + restrictive CSP prevents scripts, network requests and form submission.
    frame.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><style>body{font:16px sans-serif;padding:12px}</style>' + (data[locale]?.content || ''); frame.hidden = false;
   });
-  if (box.dataset.kind === 'term' && Number(box.dataset.id) === 0 && window.jQuery) {
+  if (box.dataset.kind === 'term' && !box.dataset.mode && Number(box.dataset.id) === 0 && window.jQuery) {
    // Core clears visible fields after successful AJAX creation, but not our hidden JSON.
    window.jQuery(document).ajaxSuccess((_event, xhr, settings) => {
     const submitted = new URLSearchParams(typeof settings.data === 'string' ? settings.data : '');
@@ -115,8 +134,23 @@
     status.textContent = 'Translations saved. Enter the next English option to translate.';
    });
   }
+  const save = box.querySelector('.et-form-save');
+  if (save) save.addEventListener('click', async () => {
+   const saveStatus = box.querySelector('.et-form-save-status');
+   if (busy) { saveStatus.textContent = 'Wait for the translation preview to finish.'; return; }
+   save.disabled = true; collect();
+   try {
+    await api('form-translations/' + Number(box.dataset.id), {translations:data, source_hash:box.dataset.sourceHash}, 'PUT');
+    dirty.value = '0'; saveStatus.textContent = 'Translations saved.';
+   } catch (error) { saveStatus.textContent = error.message; }
+   finally { save.disabled = false; }
+  });
+  if (box.dataset.mode === 'vendor-term') box.addEventListener('et-reset-translations', () => { generation++; data = {}; hidden.value = '{}'; dirty.value = '0'; display(); status.textContent = 'Translations saved. Enter the next English option.'; });
+  if (box.dataset.mode === 'inline') box.closest('form')?.addEventListener('reset',()=>{ generation++;data=JSON.parse(initial);hidden.value=initial;dirty.value='0';display(); });
   display();
- });
+ };
+ const initEditors = root => root.querySelectorAll('.et-pll-editor').forEach(initEditor);
+ initEditors(document);
  document.querySelectorAll('.et-profile-save').forEach(button => {
   button.addEventListener('click', async () => {
    const section = button.closest('.et-dashboard-translations'), status = section.querySelector('.et-profile-save-status');
@@ -129,15 +163,80 @@
    finally { button.disabled = false; }
   });
  });
- document.querySelectorAll('.et-quiz-save').forEach(button => {
+ const initializedQuizSaves = new WeakSet();
+ const initQuizSaves = root => root.querySelectorAll('.et-quiz-save').forEach(button => {
+  if (initializedQuizSaves.has(button)) return;
+  initializedQuizSaves.add(button);
   button.addEventListener('click', async () => {
    const section = button.closest('.et-quiz-item'), box = section.querySelector('.et-pll-editor'), status = section.querySelector('.et-quiz-save-status');
    button.disabled = true;
-   try { await api('quiz-translations', {kind:box.dataset.kind,id:Number(box.dataset.id),translations:JSON.parse(box.querySelector('.et-data').value)}, 'PUT'); status.textContent = 'Translations saved.'; }
+   try { await api('quiz-translations', {kind:box.dataset.kind,id:Number(box.dataset.id),translations:JSON.parse(box.querySelector('.et-data').value)}, 'PUT'); box.querySelector('.et-dirty').value='0'; status.textContent = 'Translations saved.'; }
    catch(error) { status.textContent = error.message; }
    finally { button.disabled = false; }
   });
  });
+ initQuizSaves(document);
+ document.querySelectorAll('.et-course-translations').forEach(section => {
+  const refresh = section.querySelector('.et-course-refresh'), status = section.querySelector('.et-course-refresh-status'), items = section.querySelector('.et-course-items');
+  refresh.addEventListener('click', async () => {
+   if ([...items.querySelectorAll('.et-dirty')].some(input=>input.value==='1') && !window.confirm('Discard unsaved translation changes and refresh saved content?')) return;
+   refresh.disabled = true;
+   try {
+    const result = await api('course-translations/' + Number(section.dataset.courseId), null, 'GET');
+    items.innerHTML = result.html; initEditors(items); initQuizSaves(items); status.textContent = 'Saved course content loaded.';
+   } catch (error) { status.textContent = error.message; }
+   finally { refresh.disabled = false; }
+  });
+ });
+ const initVendorTerms = root => {
+  const templates = [...document.querySelectorAll('template.et-vendor-term-template')];
+  root.querySelectorAll('.wcfm_add_new_taxonomy_form').forEach(form => {
+   if (form.querySelector('.et-pll-editor')) return;
+   const button = form.querySelector('.wcfm_add_taxonomy_bt'), template = templates.find(item=>item.dataset.taxonomy===button?.dataset.taxonomy);
+   if (template) { button.before(template.content.cloneNode(true)); initEditors(form); }
+  });
+ };
+ initVendorTerms(document);
+ document.querySelectorAll('.et-attribute-create').forEach(button=>button.addEventListener('click',async()=>{
+  const section=button.closest('.et-vendor-attribute-form'), box=section.querySelector('.et-pll-editor'), input=section.querySelector('.et-attribute-name'), status=section.querySelector('.et-attribute-status');
+  if(!input.value.trim()){status.textContent='Enter the English option name.';return;}
+  button.disabled=true;
+  try {
+   const result=await api('vendor-term',{taxonomy:box.dataset.taxonomy,form_nonce:box.dataset.formNonce,name:input.value,translations:JSON.parse(box.querySelector('.et-data').value)});
+   document.querySelectorAll('input[name$="[tax_name]"]').forEach(field=>{
+    if(field.value!==result.taxonomy)return;
+    const select=field.closest('.multi_input_block')?.querySelector('select[name*="[value]"]');
+    if(select && ![...select.options].some(option=>option.value===String(result.id)))select.append(new Option(result.name,String(result.id),false,false));
+   });
+   input.value='';box.dispatchEvent(new Event('et-reset-translations'));status.textContent='Option saved. Select it in the product attribute list.';
+  } catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+ }));
+ if (window.jQuery?.ajaxPrefilter) window.jQuery.ajaxPrefilter((options) => {
+  const params = new URLSearchParams(typeof options.data==='string'?options.data:'');
+  if (['post_update','activity_post_update'].includes(params.get('action'))) {
+   const box=document.querySelector('.et-pll-editor[data-kind="bp-activity"][data-mode="inline"]');
+   if(box&&box.querySelector('.et-dirty').value==='1'){
+    params.set('et_community_dirty','1');params.set('et_community_translations',box.querySelector('.et-data').value);
+    params.set('et_pll_form_type','bp-activity');params.set('et_pll_form_origin',box.dataset.id);params.set('et_pll_form_nonce',box.dataset.formNonce);options.data=params.toString();
+   }
+   return;
+  }
+  if (params.get('action') !== 'wcfm_add_taxonomy_new_term') return;
+  const form = [...document.querySelectorAll('.wcfm_add_new_taxonomy_form')].find(item=>item.querySelector('.wcfm_add_taxonomy_bt')?.dataset.taxonomy===params.get('taxonomy') && item.querySelector('.wcfm_new_tax_ele')?.value===params.get('new_term') && !item.classList.contains('wcfm_add_new_taxonomy_form_hide'));
+  const box = form?.querySelector('.et-pll-editor[data-mode="vendor-term"]');
+  if (!box || box.querySelector('.et-dirty').value !== '1') return;
+  params.set('et_pll_term_nonce',box.dataset.formNonce); params.set('et_pll_term_translations',box.querySelector('.et-data').value); options.data=params.toString();
+  const success=options.success;
+  options.success=function(response,...args){ if (response && !response.error) box.dispatchEvent(new Event('et-reset-translations')); if (typeof success==='function') success.call(this,response,...args); };
+ });
+ if (typeof MutationObserver !== 'undefined' && document.body) {
+  new MutationObserver(records=>{
+   for(const record of records) for(const node of record.addedNodes) if(node.nodeType===1) {
+    if(node.matches?.('.et-pll-editor')) initEditor(node);
+    initEditors(node); initQuizSaves(node); initVendorTerms(node);
+   }
+  }).observe(document.body,{childList:true,subtree:true});
+ }
  // Native Polylang string rows retain native save handling; preview only fills the input.
  document.querySelectorAll('[name^="translation["]').forEach(input => {
   const locale = input.name.match(/^translation\[([^\]]+)\]/)?.[1];

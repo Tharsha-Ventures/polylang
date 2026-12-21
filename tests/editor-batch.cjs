@@ -1,12 +1,12 @@
 /* DOM contract tests with an in-memory harness; no browser or paid requests. */
 const vm = require('node:vm'), fs = require('node:fs'), assert = require('node:assert/strict');
 const languages = ['hi','ta','te','kn','mr','bn','ml','gu'];
-function harness(failAt, driver = 'runpod', kind = 'post') {
+function harness(failAt, driver = 'runpod', kind = 'post', initialData = '{}') {
  const requests = [], edits = [];
  const node = (extra = {}) => Object.assign({ value:'', checked:false, dataset:{}, listeners:{}, addEventListener(name, callback){this.listeners[name]=callback;}, setAttribute(){}, hidden:true },extra);
  const fields = ['title','excerpt','content'].map(field=>node({dataset:{field}}));
  const tabs = languages.map(locale=>node({dataset:{locale}}));
- const elements = {'.et-data':node({value:'{}'}),'.et-dirty':node({value:'0'}),'.et-verified':node(),'.et-status':node(),'.et-badge':node(),'.et-rendered':node(),'.et-driver':node({value:driver}),'.et-fill':node({checked:true}),'.et-preview':node(),'.et-cancel':node(),'.et-render':node()};
+ const elements = {'.et-data':node({value:initialData}),'.et-dirty':node({value:'0'}),'.et-verified':node(),'.et-status':node(),'.et-badge':node(),'.et-rendered':node(),'.et-driver':node({value:driver}),'.et-fill':node({checked:true}),'.et-preview':node(),'.et-cancel':node(),'.et-render':node()};
  const source = {title:'Live English title',excerpt:'',content:'<p>English content</p>'};
  let ajaxSuccess;
  const box = {dataset:{kind,id:kind==='term'?'0':'42',taxonomy:'job_listing_region',singleId:kind==='post'?'1':'0'},querySelector:selector=>elements[selector],querySelectorAll:selector=>selector==='.et-tab'?tabs:fields};
@@ -33,6 +33,9 @@ function harness(failAt, driver = 'runpod', kind = 'post') {
  return {requests,edits,elements,tabs,source,fields,ajax:(xhr,settings)=>ajaxSuccess(null,xhr,settings),run:()=>elements['.et-preview'].listeners.click(),stop:()=>elements['.et-cancel'].listeners.click(),data:()=>JSON.parse(elements['.et-data'].value),resume:()=>{failure=null;},onRequest:callback=>{onRequest=callback;}};
 }
 (async()=>{
+ const empty=harness(null,'runpod','post','[]');
+ for(const [index,language] of languages.entries()){empty.tabs[index].listeners.click();empty.fields[0].value=language+' manual';empty.fields[0].listeners.input();}
+ for(const language of languages)assert.equal(empty.data()[language].title,language+' manual');
  const all=harness(); await all.run();
  assert.deepEqual(all.requests.map(request=>request.locale),['all']);
  assert.equal(all.requests.length,1);
