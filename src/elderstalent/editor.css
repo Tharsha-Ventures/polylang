@@ -55,11 +55,12 @@
 
 .et-course-translations {
     position: fixed;
-    top: 84px;
+    bottom: 16px;
     right: 16px;
-    z-index: 100000;
+    /* Tutor lesson/quiz drawers use layer 25. Keep their native actions above us. */
+    z-index: 20;
     width: min(640px, calc(100vw - 32px));
-    max-height: calc(100vh - 104px);
+    max-height: calc(100vh - 120px);
     overflow: auto;
     background: #fff;
     border: 1px solid #b8c2cd;

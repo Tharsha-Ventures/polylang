@@ -9,6 +9,7 @@ final class ProviderFormTranslations
     public static function boot()
     {
         add_action('user_new_form', array(__CLASS__,'new_user_form'));
+        add_action('tutor_add_new_instructor_form_fields_after', array(__CLASS__,'tutor_instructor_form'));
         add_action('user_register', array(__CLASS__,'created'), 100);
     }
     public static function can_preview()
@@ -22,6 +23,15 @@ final class ProviderFormTranslations
         }
         echo '<h2>Public profile source</h2><p><label>Organization name <input name="et_provider_name" type="text"></label></p><p><label>Biography <textarea name="et_provider_bio"></textarea></label></p>';
         self::render(0, array('title' => '[name="et_provider_name"]','content' => '[name="et_provider_bio"]'));
+    }
+    public static function tutor_instructor_form()
+    {
+        // This hook is inside both Tutor's Add Instructor modal and legacy page.
+        // Tutor serializes these fields with its native instructor creation AJAX.
+        if (!current_user_can('manage_options') || !self::can_preview()) {
+            return;
+        }
+        self::render(0, array('content' => '[name="tutor_profile_bio"]'));
     }
     public static function render($id = 0, $map = array('content' => '[name="instructor_bio"]'))
     {
