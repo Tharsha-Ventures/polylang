@@ -1,5 +1,11 @@
 # EldersTalent Polylang package
 
+## Stable beta candidate: 3.9.3.1
+
+The current EldersTalent package is version `3.9.3.1`, based on official stable Polylang `3.9.3`, revision `50c04ba9cd3cbdd84a46e3faaf68c5e20cb9f0b6`. `POLYLANG_VERSION` retains upstream `3.9.3`; the extra package version component identifies this fork. The eight-language translation extensions are retained from `875d7c939c011321ebedbb720216614047de7f29`. This candidate excludes the upstream 4.0.0-dev integration previously tested on a separate branch. UPSTREAM.json identifies the stable source used for this package.
+
+The earlier release notes below describe the 3.9.2-based package. Beta preparation requires a rebuilt runtime package, targeted automated checks and four representative local Add/Edit save/reload checks in all eight languages, with labels and UI kept in English. This preparation does not deploy beta or production.
+
 Prepared 2026-12-07 as tharsha/polylang-elderstalent 3.9.2.3. The exact upstream tag and commit are recorded in UPSTREAM.json. Organization fork: https://github.com/Tharsha-Ventures/polylang. Custom packaging and translations are maintained on `codex/bedrock-package`, based on the exact pinned upstream revision.
 
 ## Attribution and changes

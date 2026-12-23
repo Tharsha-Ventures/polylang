@@ -1,15 +1,24 @@
 <?php return array(
     'root' => array(
-        'name' => 'wpsyntex/polylang',
-        'pretty_version' => 'dev-main',
-        'version' => 'dev-main',
-        'reference' => '27de4cd36fd9224379850bd69714a8dcac6f204e',
+        'name' => 'tharsha/polylang-elderstalent',
+        'pretty_version' => '3.9.3.1',
+        'version' => '3.9.3.1',
+        'reference' => null,
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
         'dev' => false,
     ),
     'versions' => array(
+        'tharsha/polylang-elderstalent' => array(
+            'pretty_version' => '3.9.3.1',
+            'version' => '3.9.3.1',
+            'reference' => null,
+            'type' => 'wordpress-plugin',
+            'install_path' => __DIR__ . '/../../',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
         'wpsyntex/flags' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
@@ -19,15 +28,6 @@
             'aliases' => array(
                 0 => '9999999-dev',
             ),
-            'dev_requirement' => false,
-        ),
-        'wpsyntex/polylang' => array(
-            'pretty_version' => 'dev-main',
-            'version' => 'dev-main',
-            'reference' => '27de4cd36fd9224379850bd69714a8dcac6f204e',
-            'type' => 'wordpress-plugin',
-            'install_path' => __DIR__ . '/../../',
-            'aliases' => array(),
             'dev_requirement' => false,
         ),
     ),
