@@ -1,0 +1,9 @@
+---
+description: Polylang Playwright conventions
+globs: tests/e2e/**/*.js, tests/e2e/**/*.mjs, tests/e2e/**/*.cjs
+alwaysApply: false
+---
+
+# Polylang E2E
+
+Conventions: `.cursor/reference/e2e-conventions.md`.

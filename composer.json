@@ -100,7 +100,7 @@
       "dealerdirect/phpcodesniffer-composer-installer": true
     }
   },
-  "version": "3.9.2.5",
+  "version": "4.0.0-dev",
   "authors": [
     {
       "name": "WP SYNTEX",
