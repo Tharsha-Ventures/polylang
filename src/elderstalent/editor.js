@@ -200,15 +200,20 @@
  document.querySelectorAll('.et-attribute-create').forEach(button=>button.addEventListener('click',async()=>{
   const section=button.closest('.et-vendor-attribute-form'), box=section.querySelector('.et-pll-editor'), input=section.querySelector('.et-attribute-name'), status=section.querySelector('.et-attribute-status');
   if(!input.value.trim()){status.textContent='Enter the English option name.';return;}
+  if(box.dataset.taxonomy==='product_tag'&&input.value.includes(',')){status.textContent='Enter one tag name without commas.';return;}
   button.disabled=true;
   try {
    const result=await api('vendor-term',{taxonomy:box.dataset.taxonomy,form_nonce:box.dataset.formNonce,name:input.value,translations:JSON.parse(box.querySelector('.et-data').value)});
+   if(result.taxonomy==='product_tag'){
+    const tags=document.querySelector('#product_tags');
+    if(tags){const names=tags.value.split(',').map(name=>name.trim()).filter(Boolean);if(!names.includes(result.name))names.push(result.name);tags.value=names.join(', ');tags.dispatchEvent(new Event('input',{bubbles:true}));tags.dispatchEvent(new Event('change',{bubbles:true}));}
+   }
    document.querySelectorAll('input[name$="[tax_name]"]').forEach(field=>{
     if(field.value!==result.taxonomy)return;
     const select=field.closest('.multi_input_block')?.querySelector('select[name*="[value]"]');
     if(select && ![...select.options].some(option=>option.value===String(result.id)))select.append(new Option(result.name,String(result.id),false,false));
    });
-   input.value='';box.dispatchEvent(new Event('et-reset-translations'));status.textContent='Option saved. Select it in the product attribute list.';
+   input.value='';box.dispatchEvent(new Event('et-reset-translations'));status.textContent=result.taxonomy==='product_tag'?'Tag saved. Save the product to assign it.':'Option saved. Select it in the product attribute list.';
   } catch(error){status.textContent=error.message;}finally{button.disabled=false;}
  }));
  if (window.jQuery?.ajaxPrefilter) window.jQuery.ajaxPrefilter((options) => {

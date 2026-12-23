@@ -44,18 +44,47 @@
     border: 1px solid #d0d5dd;
     border-radius: 6px;
     background: #fff;
+    color: #1f2937;
+    color-scheme: light;
 }
 
-.et-content-form-translations>summary,
-.et-course-translations>summary,
-.et-course-item>summary {
+.et-content-form-translations .et-pll-editor,
+.et-content-form-translations label,
+.et-content-form-translations p,
+.et-content-form-translations span,
+.et-content-form-translations > summary,
+.et-course-translations .et-pll-editor,
+.et-course-translations label,
+.et-course-translations p,
+.et-course-translations > summary,
+.et-pll-editor label,
+.et-pll-editor p,
+.et-pll-editor .et-status,
+.et-pll-editor .et-badge {
+    color: #1f2937;
+}
+
+.et-content-form-translations input,
+.et-content-form-translations select,
+.et-content-form-translations textarea,
+.et-course-translations input,
+.et-course-translations select,
+.et-course-translations textarea {
+    color: #1f2937;
+    background-color: #fff;
+    border-color: #cbd5e1;
+}
+
+.et-content-form-translations > summary,
+.et-course-translations > summary,
+.et-course-item > summary {
     cursor: pointer;
     font-weight: 600;
 }
 
 .et-course-translations {
     position: fixed;
-    bottom: 16px;
+    bottom: 76px;
     right: 16px;
     /* Tutor lesson/quiz drawers use layer 25. Keep their native actions above us. */
     z-index: 20;

@@ -211,6 +211,12 @@ final class FormTranslations
             Admin::editor('vendor-term', 0, $taxonomy, null, true, array('mode' => 'vendor-term','labels' => array('title' => 'Name'),'map' => array('title' => '.wcfm_new_tax_ele'),'nonce' => wp_create_nonce(self::nonce_action($taxonomy, 0)),'data' => array()));
             echo '</template>';
         }
+        // WCFM's comma-separated Tags field has no native Add taxonomy dialog.
+        if (self::vendor_term_permission('product_tag')) {
+            echo '<details class="et-content-form-translations et-vendor-attribute-form"><summary>Translate and add product tags</summary><p>Create one tag with its translations, then save the product to assign it.</p><p><label>English tag name <input type="text" class="et-attribute-name"></label></p>';
+            Admin::editor('vendor-term', 0, 'product_tag', null, true, array('mode' => 'vendor-term','labels' => array('title' => 'Name'),'map' => array('title' => '.et-attribute-name'),'nonce' => wp_create_nonce(self::nonce_action('product_tag', 0)),'data' => array()));
+            echo '<button type="button" class="button et-attribute-create">Add translated tag</button> <span class="et-attribute-status" role="status"></span></details>';
+        }
         $attributes = array_filter(Translations::taxonomies(), static fn ($taxonomy) => 0 === strpos($taxonomy, 'pa_') && self::vendor_term_permission($taxonomy));
         if ($attributes) {
             echo '<details class="et-content-form-translations"><summary>Translate and add global attribute values</summary><p>Create an option with its translations, then select it in the product attributes.</p>';
@@ -359,6 +365,9 @@ final class FormTranslations
         }
         if (!is_string($name) || '' === trim(sanitize_text_field($name)) || !Publication::valid($translations)) {
             return new \WP_Error('et_term_input', 'Enter the option name and valid translations.', array('status' => 400));
+        }
+        if ('product_tag' === $taxonomy && false !== strpos($name, ',')) {
+            return new \WP_Error('et_term_input', 'Enter one tag name without commas.', array('status' => 400));
         }
         $term = wp_insert_term(sanitize_text_field($name), $taxonomy);
         if (is_wp_error($term)) {
