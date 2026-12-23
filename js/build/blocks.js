@@ -1,10 +1,10 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 677
+/***/ 890
 (module) {
 
-module.exports = (function() { return this["React"]; }());
+module.exports = (function() { return this["ReactJSXRuntime"]; }());
 
 /***/ },
 
@@ -122,23 +122,6 @@ module.exports = (function() { return this["wp"]["primitives"]; }());
 /******/ 		return getter;
 /******/ 	};
 /******/ 	
-/******/ 	/* webpack/runtime/concatenation wrap */
-/******/ 	// wrap a concatenated module body as a lazy, memoized accessor; mod is
-/******/ 	// set before the body runs so re-entrant calls (require cycles) observe
-/******/ 	// the partial exports like Node.js
-/******/ 	__webpack_require__.cw = (body) => {
-/******/ 		var mod;
-/******/ 		return () => {
-/******/ 			if (body) {
-/******/ 				var fn = body;
-/******/ 				body = 0;
-/******/ 				mod = { exports: {} };
-/******/ 				fn.call(mod.exports, mod, mod.exports);
-/******/ 			}
-/******/ 			return mod.exports;
-/******/ 		};
-/******/ 	};
-/******/ 	
 /******/ 	/* webpack/runtime/define property getters */
 /******/ 	// define getter/value functions for harmony exports
 /******/ 	__webpack_require__.d = (exports, definition) => {
@@ -158,45 +141,12 @@ let __webpack_exports__ = {};
 (() => {
 "use strict";
 
-// MODULE: ./node_modules/react/cjs/react-jsx-runtime.production.min.js
-var react_jsx_runtime_production_min_namespaceFn = /*#__PURE__*/__webpack_require__.cw(function(module, exports) {
-/**
- * @license React
- * react-jsx-runtime.production.min.js
- *
- * Copyright (c) Facebook, Inc. and its affiliates.
- *
- * This source code is licensed under the MIT license found in the
- * LICENSE file in the root directory of this source tree.
- */
-var f=(external_React_namespaceFn()),k=Symbol.for("react.element"),l=Symbol.for("react.fragment"),m=Object.prototype.hasOwnProperty,n=f.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentOwner,p={key:!0,ref:!0,__self:!0,__source:!0};
-function q(c,a,g){var b,d={},e=null,h=null;void 0!==g&&(e=""+g);void 0!==a.key&&(e=""+a.key);void 0!==a.ref&&(h=a.ref);for(b in a)m.call(a,b)&&!p.hasOwnProperty(b)&&(d[b]=a[b]);if(c&&c.defaultProps)for(b in a=c.defaultProps,a)void 0===d[b]&&(d[b]=a[b]);return{$$typeof:k,type:c,key:e,ref:h,props:d,_owner:n.current}}exports.Fragment=l;exports.jsx=q;exports.jsxs=q;
-
-});
-
-// MODULE: ./node_modules/react/jsx-runtime.js
-var jsx_runtime_namespaceFn = /*#__PURE__*/__webpack_require__.cw(function(module, exports) {
-
-
-if (true) {
-  module.exports = (react_jsx_runtime_production_min_namespaceFn());
-} else // removed by dead control flow
-{}
-
-});
-
-// EXTERNAL MODULE: external "React"
-var external_React_namespaceFn = () => {
-	return __webpack_require__(677);
-};
-
 // EXTERNAL MODULE: external {"this":["wp","blocks"]}
 var external_this_wp_blocks_ = __webpack_require__(545);
 // EXTERNAL MODULE: external {"this":["wp","primitives"]}
 var external_this_wp_primitives_ = __webpack_require__(933);
-;// ./node_modules/react/jsx-runtime.js
-jsx_runtime_namespaceFn();
-
+// EXTERNAL MODULE: external "ReactJSXRuntime"
+var external_ReactJSXRuntime_ = __webpack_require__(890);
 ;// ./node_modules/@wpsyntex/polylang-react-library/build/icons/translation.js
 /**
  * Translation icon - translation Dashicon.
@@ -208,12 +158,12 @@ jsx_runtime_namespaceFn();
 
 
 const isPrimitivesComponents = 'undefined' !== typeof wp.primitives;
-const translation = isPrimitivesComponents ? /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_primitives_.SVG, {
+const translation = isPrimitivesComponents ? /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_primitives_.SVG, {
   width: "20",
   height: "20",
   xmlns: "http://www.w3.org/2000/svg",
   viewBox: "0 0 20 20",
-  children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_primitives_.Path, {
+  children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_primitives_.Path, {
     d: "M11 7H9.49c-.63 0-1.25.3-1.59.7L7 5H4.13l-2.39 7h1.69l.74-2H7v4H2c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2h7c1.1 0 2 .9 2 2v2zM6.51 9H4.49l1-2.93zM10 8h7c1.1 0 2 .9 2 2v7c0 1.1-.9 2-2 2h-7c-1.1 0-2-.9-2-2v-7c0-1.1.9-2 2-2zm7.25 5v-1.08h-3.17V9.75h-1.16v2.17H9.75V13h1.28c.11.85.56 1.85 1.28 2.62-.87.36-1.89.62-2.31.62-.01.02.22.97.2 1.46.84 0 2.21-.5 3.28-1.15 1.09.65 2.48 1.15 3.34 1.15-.02-.49.2-1.44.2-1.46-.43 0-1.49-.27-2.38-.63.7-.77 1.14-1.77 1.25-2.61h1.36zm-3.81 1.93c-.5-.46-.85-1.13-1.01-1.93h2.09c-.17.8-.51 1.47-1 1.93l-.04.03s-.03-.02-.04-.03z"
   })
 }) : 'translation';
@@ -362,13 +312,13 @@ const useCuratedLanguages = (languages, currentLanguage, reduceToOneItem) => {
 
 
 const submenu_isPrimitivesComponents = 'undefined' !== typeof wp.primitives;
-const SubmenuIcon = () => submenu_isPrimitivesComponents ? /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_primitives_.SVG, {
+const SubmenuIcon = () => submenu_isPrimitivesComponents ? /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_primitives_.SVG, {
   xmlns: "http://www.w3.org/2000/svg",
   width: "12",
   height: "12",
   viewBox: "0 0 12 12",
   fill: "none",
-  children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_primitives_.Path, {
+  children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_primitives_.Path, {
     d: "M1.50002 4L6.00002 8L10.5 4",
     strokeWidth: "1.5"
   })
@@ -397,9 +347,9 @@ const SwitcherLinkElement = ({
   return (
     /*#__PURE__*/
     // eslint-disable-next-line jsx-a11y/anchor-is-valid
-    (0,react_jsx_runtime_production_min_namespaceFn().jsxs)("a", {
+    (0,external_ReactJSXRuntime_.jsxs)("a", {
       href: '#',
-      children: [flag, hasLabel && /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("span", {
+      children: [flag, hasLabel && /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("span", {
         className: "pll-switcher-label",
         style: labelStyle,
         children: label
@@ -489,7 +439,7 @@ const useMemoizedFlag = (language, showFlags, flagBorderRadius, flagWidth) => {
     if (!showFlags || !language?.flag) {
       return null;
     }
-    return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("span", {
+    return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("span", {
       className: "pll-switcher-flag",
       style: {
         '--pll-flag-border-radius': flagBorderRadius,
@@ -531,7 +481,7 @@ const SwitcherLanguageLink = ({
   labelSpacing
 }) => {
   const flag = useMemoizedFlag(language, showFlags, flagBorderRadius, flagWidth);
-  return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(SwitcherLinkElement, {
+  return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(SwitcherLinkElement, {
     label: getLabel(language, showLabels),
     flag: flag,
     labelSpacing: labelSpacing
@@ -660,27 +610,27 @@ const RenderedSwitcher = ({
   };
   if (layout === 'dropdown') {
     const currentLanguageItem = curatedLanguages[0];
-    return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("nav", {
+    return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("nav", {
       className: switcherClassName,
-      children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)("div", {
+      children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)("div", {
         className: "pll-switcher-inner",
-        children: [currentLanguageItem && /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(SwitcherLanguageLink, {
+        children: [currentLanguageItem && /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(SwitcherLanguageLink, {
           language: currentLanguageItem,
           ...linkProps
-        }), /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("button", {
+        }), /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("button", {
           className: "pll-submenu-toggle",
-          children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(submenu, {})
+          children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(submenu, {})
         })]
       })
     });
   }
   if (layout === 'select') {
-    return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("div", {
+    return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("div", {
       className: switcherClassName,
-      children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("select", {
+      children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("select", {
         className: "pll-switcher-select",
         children: curatedLanguages.map(language => {
-          return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("option", {
+          return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("option", {
             value: language.slug,
             children: getLabel(language, show_labels)
           }, language.slug);
@@ -688,12 +638,12 @@ const RenderedSwitcher = ({
       })
     });
   }
-  return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("nav", {
+  return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("nav", {
     className: switcherClassName,
-    children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("ul", {
+    children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("ul", {
       children: curatedLanguages.map(language => {
-        return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("li", {
-          children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(SwitcherLanguageLink, {
+        return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("li", {
+          children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(SwitcherLanguageLink, {
             language: language,
             ...linkProps
           })
@@ -832,11 +782,11 @@ const SwitcherControls = ({
       }
     });
   }
-  return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)((react_jsx_runtime_production_min_namespaceFn().Fragment), {
-    children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)(external_this_wp_blockEditor_.InspectorControls, {
-      children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)(external_this_wp_components_.PanelBody, {
+  return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)(external_ReactJSXRuntime_.Fragment, {
+    children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)(external_this_wp_blockEditor_.InspectorControls, {
+      children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)(external_this_wp_components_.PanelBody, {
         title: (0,external_this_wp_i18n_.__)('Display', 'polylang'),
-        children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.SelectControl, {
+        children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.SelectControl, {
           label: (0,external_this_wp_i18n_.__)('Layout', 'polylang'),
           value: layout,
           options: layoutSelectOptions,
@@ -856,7 +806,7 @@ const SwitcherControls = ({
             }
           },
           __next40pxDefaultSize: true
-        }), 'select' !== layout && /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.SelectControl, {
+        }), 'select' !== layout && /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.SelectControl, {
           label: (0,external_this_wp_i18n_.__)('Labels', 'polylang'),
           value: show_labels,
           options: labelOptions,
@@ -878,9 +828,9 @@ const SwitcherControls = ({
           },
           __next40pxDefaultSize: true
         })]
-      }), 'select' !== layout && /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)(external_this_wp_components_.PanelBody, {
+      }), 'select' !== layout && /*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)(external_this_wp_components_.PanelBody, {
         title: (0,external_this_wp_i18n_.__)('Flags Settings', 'polylang'),
-        children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.ToggleControl, {
+        children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.ToggleControl, {
           label: (0,external_this_wp_i18n_.__)('Display flags', 'polylang'),
           checked: show_flags,
           onChange: value => {
@@ -892,8 +842,8 @@ const SwitcherControls = ({
               show_flags: value
             });
           }
-        }), show_flags && /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)((react_jsx_runtime_production_min_namespaceFn().Fragment), {
-          children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.RadioControl, {
+        }), show_flags && /*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)(external_ReactJSXRuntime_.Fragment, {
+          children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.RadioControl, {
             label: (0,external_this_wp_i18n_.__)('Aspect', 'polylang'),
             selected: flag_aspect_ratio,
             options: [{
@@ -906,7 +856,7 @@ const SwitcherControls = ({
             onChange: value => setAttributes({
               flag_aspect_ratio: value
             })
-          }), /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.RangeControl, {
+          }), /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.RangeControl, {
             label: (0,external_this_wp_i18n_.__)('Border radius', 'polylang'),
             initialPosition: 0,
             value: flag_border_radius,
@@ -919,7 +869,7 @@ const SwitcherControls = ({
               flag_border_radius: value
             }),
             __next40pxDefaultSize: true
-          }), /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.__experimentalUnitControl, {
+          }), /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.__experimentalUnitControl, {
             __next40pxDefaultSize: true,
             label: (0,external_this_wp_i18n_.__)('Size', 'polylang'),
             value: flag_width,
@@ -927,7 +877,7 @@ const SwitcherControls = ({
             onChange: value => setAttributes({
               flag_width: value
             })
-          }), '' !== show_labels && /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.__experimentalUnitControl, {
+          }), '' !== show_labels && /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.__experimentalUnitControl, {
             __next40pxDefaultSize: true,
             label: (0,external_this_wp_i18n_.__)('Label spacing', 'polylang'),
             value: flag_label_spacing,
@@ -937,21 +887,21 @@ const SwitcherControls = ({
             })
           })]
         })]
-      }), /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)(external_this_wp_components_.PanelBody, {
+      }), /*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)(external_this_wp_components_.PanelBody, {
         title: (0,external_this_wp_i18n_.__)('Behavior', 'polylang'),
-        children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.ToggleControl, {
+        children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.ToggleControl, {
           label: (0,external_this_wp_i18n_.__)('Force link to front page', 'polylang'),
           checked: force_home,
           onChange: value => setAttributes({
             force_home: value
           })
-        }), /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.ToggleControl, {
+        }), /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.ToggleControl, {
           label: (0,external_this_wp_i18n_.__)('Hide the current language', 'polylang'),
           checked: hide_current,
           onChange: value => setAttributes({
             hide_current: value
           })
-        }), /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.ToggleControl, {
+        }), /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.ToggleControl, {
           label: (0,external_this_wp_i18n_.__)('Hide languages with no translation', 'polylang'),
           checked: hide_if_no_translation,
           onChange: value => setAttributes({
@@ -959,13 +909,13 @@ const SwitcherControls = ({
           })
         })]
       })]
-    }), /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_blockEditor_.BlockControls, {
-      children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)(external_this_wp_components_.ToolbarGroup, {
-        children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.ToolbarDropdownMenu, {
+    }), /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_blockEditor_.BlockControls, {
+      children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)(external_this_wp_components_.ToolbarGroup, {
+        children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.ToolbarDropdownMenu, {
           label: (0,external_this_wp_i18n_.__)('Layout', 'polylang'),
           controls: layoutToolbarControls
-        }), 'select' !== layout && /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.ToolbarButton, {
-          icon: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("span", {
+        }), 'select' !== layout && /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.ToolbarButton, {
+          icon: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("span", {
             className: "dashicons dashicons-flag"
           }),
           label: show_flags ? (0,external_this_wp_i18n_.__)('Hide flags', 'polylang') : (0,external_this_wp_i18n_.__)('Display flags', 'polylang'),
@@ -978,8 +928,8 @@ const SwitcherControls = ({
               show_flags: !show_flags
             });
           }
-        }), 'select' !== layout && /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.ToolbarDropdownMenu, {
-          icon: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("span", {
+        }), 'select' !== layout && /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.ToolbarDropdownMenu, {
+          icon: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("span", {
             className: "dashicons dashicons-editor-textcolor"
           }),
           label: (0,external_this_wp_i18n_.__)('Labels', 'polylang'),
@@ -1022,17 +972,17 @@ const Edit = ({
   setAttributes
 }) => {
   const languages = useLanguagesList();
-  return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)("div", {
+  return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)("div", {
     ...(0,external_this_wp_blockEditor_.useBlockProps)(),
-    children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(SwitcherControls, {
+    children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(SwitcherControls, {
       attributes: attributes,
       setAttributes: setAttributes
-    }), /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.Disabled, {
-      children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(LanguagesContext.Provider, {
+    }), /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.Disabled, {
+      children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(LanguagesContext.Provider, {
         value: {
           languages
         },
-        children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(RenderedSwitcher, {
+        children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(RenderedSwitcher, {
           attributes: attributes
         })
       })
@@ -1225,15 +1175,15 @@ const rendered_switcher_RenderedSwitcher = ({
     flagWidth: flag_width,
     labelSpacing
   };
-  return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)((react_jsx_runtime_production_min_namespaceFn().Fragment), {
+  return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_ReactJSXRuntime_.Fragment, {
     children: languagesToRender.map(language => {
-      return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)(external_this_wp_element_.Fragment, {
-        children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(SwitcherLanguageLink, {
+      return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)(external_this_wp_element_.Fragment, {
+        children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(SwitcherLanguageLink, {
           language: language,
           ...linkProps
-        }), withSubmenuIcon && /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)("span", {
+        }), withSubmenuIcon && /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)("span", {
           className: "wp-block-navigation__submenu-icon",
-          children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(submenu, {})
+          children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(submenu, {})
         })]
       }, language.slug);
     })
@@ -1279,20 +1229,20 @@ const edit_Edit = ({
     flag_aspect_ratio
   } = attributes;
   const aspectRatioClass = show_flags && flag_aspect_ratio ? `pll-aspect-ratio-${flag_aspect_ratio.replace(':', '')}` : '';
-  return /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsxs)("div", {
+  return /*#__PURE__*/(0,external_ReactJSXRuntime_.jsxs)("div", {
     ...(0,external_this_wp_blockEditor_.useBlockProps)({
       className: aspectRatioClass || undefined
     }),
-    children: [/*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(SwitcherControls, {
+    children: [/*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(SwitcherControls, {
       attributes: attributes,
       setAttributes: setAttributes,
       layoutOptions: ['horizontal', 'dropdown']
-    }), /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(external_this_wp_components_.Disabled, {
-      children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(LanguagesContext.Provider, {
+    }), /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(external_this_wp_components_.Disabled, {
+      children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(LanguagesContext.Provider, {
         value: {
           languages
         },
-        children: /*#__PURE__*/(0,react_jsx_runtime_production_min_namespaceFn().jsx)(rendered_switcher_RenderedSwitcher, {
+        children: /*#__PURE__*/(0,external_ReactJSXRuntime_.jsx)(rendered_switcher_RenderedSwitcher, {
           attributes: attributes,
           context: context
         })

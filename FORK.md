@@ -1,5 +1,13 @@
 # EldersTalent Polylang package
 
+## Default branch integration
+
+The current branch integrates upstream `master` at `ea404ab8a411f067f0ab67806aff5645163d465a` (`4.0.0-dev`), as recorded in UPSTREAM.json. Fork package, plugin, core and block versions now use `4.0.0-dev`; the EldersTalent package identity, translation extensions and bundled runtime artifacts are retained. The local clone was shallow; fetching its complete history restored the common ancestor before merging, without combining unrelated histories.
+
+The following release notes describe the previous 3.9.2-based package. This integration does not move existing release tags, change Bedrock's package pin or establish browser verification for 4.0.0-dev. Browser verification recorded for the previous package must be repeated before deploying this development version.
+
+Merge validation passed: Composer validation and production install with regenerated autoloaders; production webpack build; PHP syntax checks for all 27 merged PHP files; `composer test:elderstalent`; standalone profile, Tutor Add Instructor, quiz-string, publication and RunPod batch tests; editor and batch-editor browser fixture tests; dashboard-save and Vendor-tag tests; and an autoload smoke check for the new upstream block parser. The fork translation source files are unchanged by this merge. These checks use isolated fixtures and do not translate existing site data. The full upstream WordPress integration suite and live dashboard browser testing were not run for this development version. Composer retains its existing explicit-version warning; the build succeeded despite Node engine warnings for optional upstream WordPress Playground tooling.
+
 Prepared 2026-12-07 as tharsha/polylang-elderstalent 3.9.2.3. The exact upstream tag and commit are recorded in UPSTREAM.json. Organization fork: https://github.com/Tharsha-Ventures/polylang. Custom packaging and translations are maintained on `codex/bedrock-package`, based on the exact pinned upstream revision.
 
 ## Attribution and changes
